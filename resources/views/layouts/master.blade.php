@@ -45,6 +45,9 @@
             margin: auto;
 
         }
+        label.font-weight-bold {
+    font-weight: bold !important;
+}
     </style>
 </head>
 

@@ -34,4 +34,9 @@ class GoldPacket extends Model
     {
         return $this->belongsTo(Customer::class);
     }
+
+    public function loan()
+    {
+        return $this->hasOne(Loan::class, 'gold_packet_id')->latestOfMany();
+    }
 }

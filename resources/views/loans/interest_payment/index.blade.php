@@ -6,38 +6,10 @@
         <div class="row">
             <div class="col-lg-12">
                 <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h3>Collect Interest</h3>
-                </div>
-            </div>
-        </div>
-
-        <!-- Section 1: Loan Selection (Recording New Payment) -->
-        <div class="row justify-content-center mb-2">
-            <div class="col-md-8">
-                <div class="card shadow border-info">
-                    <div class="card-header py-3 bg-info text-white">
-                        <h6 class="m-0 font-weight-bold">Step 1: Select Loan to Record New Payment</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="row align-items-end">
-                            <div class="col-md-9">
-                                <label class="font-weight-bold">Search Loan / Customer <span class="text-danger">*</span></label>
-                                <select id="loan_id" class="form-control select2-loan">
-                                    <option value="">-- Search Loan No or Customer Name --</option>
-                                    @foreach($loans as $loan)
-                                        <option value="{{ $loan->id }}">
-                                            {{ $loan->loan_no }} | {{ $loan->customer->name }} (KYC: {{ $loan->customer->kyc_id }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <button type="button" id="btn-proceed" class="btn btn-primary btn-block py-2">
-                                    Proceed <i class="fa fa-arrow-right ml-1"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    <h3>Interest Payment History</h3>
+                    <a href="{{ route('admin.loans.interest_payment.select') }}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> New Interest Payment
+                    </a>
                 </div>
             </div>
         </div>
@@ -111,6 +83,7 @@
                                         <th>Payment Date</th>
                                         <th>Loan No</th>
                                         <th>Customer Name</th>
+                                        <th>Type</th>
                                         <th>Days Paid</th>
                                         <th>Pending Days</th>
                                         <th>Int. Amount</th>
@@ -126,6 +99,13 @@
                                         <td>{{ $payment->payment_date->format('d-m-Y') }}</td>
                                         <td>{{ $payment->loan->loan_no }}</td>
                                         <td>{{ $payment->loan->customer->name }}</td>
+                                        <td>
+                                            @if($payment->transaction_type == 'closing')
+                                                <span class="badge badge-danger">CLOSING</span>
+                                            @else
+                                                <span class="badge badge-primary">INTEREST</span>
+                                            @endif
+                                        </td>
                                         <td>{{ $payment->days_paid }} Days</td>
                                         <td class="text-danger font-weight-bold">
                                             @php
@@ -178,36 +158,13 @@
                 width: '100%'
             });
 
-            $('.select2-filter').select2({
-                placeholder: "Search by Customer Name",
-                allowClear: true,
-                width: '100%'
-            });
-        }
-
-        $('#btn-proceed').on('click', function() {
-            let loanId = $('#loan_id').val();
-            if(!loanId) {
-                if(typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        toast: true,
-                        position: 'center',
-                        icon: 'warning',
-                        title: 'Please Select A Loan No First.',
-                        showConfirmButton: false,
-                        timer: 3000,
-                        
-                    });
-                } else {
-                    alert('Please Select A Loan No First.');
-                }
-                return;
-            }
-
-            let url = "{{ route('admin.loans.interest_payment.create', ':id') }}";
-            window.location.href = url.replace(':id', loanId);
+        $('.select2-filter').select2({
+            placeholder: "Search by Customer Name",
+            allowClear: true,
+            width: '100%'
         });
-    });
+    }
+});
 </script>
 @endsection
 @endsection

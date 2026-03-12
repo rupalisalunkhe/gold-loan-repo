@@ -25,13 +25,14 @@
                         <thead class="thead-dark">
                             <tr>
                                 <th>No</th>
-                                <th>KYC ID</th>
+                                <th width="150px">KYC ID</th>
+                                <th width="120px">KYC Date</th>
                                 <th>Name</th>
                                 <th>Mobile</th>
                                 <th>Aadhaar</th>
                                 <th>PAN</th>
-                                <th>Created</th>
-                                <th>Action</th>
+                                <!-- <th>Created</th> -->
+                                <th width="180px">Action</th>
                             </tr>
                         </thead>
                     </table>
@@ -55,6 +56,10 @@
                     data: 'kyc_id'
                 },
                 {
+                    data: 'kyc_date',
+                    name: 'kyc_date'
+                },
+                {
                     data: 'name'
                 },
                 {
@@ -66,9 +71,9 @@
                 {
                     data: 'pan_number'
                 },
-                {
-                    data: 'created_at',
-                },
+                // {
+                //     data: 'created_at',
+                // },
                 {
                     data: 'action',
                     orderable: false,

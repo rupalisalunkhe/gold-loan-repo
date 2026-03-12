@@ -25,7 +25,7 @@
                                 <option value="">All Customers</option>
                                 @foreach($customers as $customer)
                                     <option value="{{ $customer->id }}" {{ request('customer_id') == $customer->id ? 'selected' : '' }}>
-                                        {{ $customer->name }} ({{ $customer->customer_id }})
+                                        {{ $customer->name }} ({{ $customer->kyc_id }})
                                     </option>
                                 @endforeach
                             </select>
@@ -39,7 +39,7 @@
                     </div>
                      <div class="col-md-3 d-flex align-items-end">
                         <div class="form-group mb-0 w-100">
-                            <button type="submit" name="export" value="1" class="btn btn-success btn-block mb-3"><i class="fa fa-file-excel"></i> Export CSV</button>
+                            <button type="submit" name="export" value="1" class="btn btn-success btn-block mb-3"><i class="fa fa-file-excel"></i> Export Excel</button>
                         </div>
                     </div>
                 </div>
@@ -63,7 +63,6 @@
                             <th>Loan Date</th>
                             <th>Pending Days</th>
                             <th>Est. Interest</th>
-                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -78,13 +77,10 @@
                             <td>{{ $item->loan->loan_date ? $item->loan->loan_date->format('d-m-Y') : '-' }}</td>
                             <td class="text-danger font-weight-bold">{{ $item->pending_days }}</td>
                             <td class="text-danger font-weight-bold">₹{{ number_format($item->est_interest, 2) }}</td>
-                            <td>
-                                <a href="{{ route('admin.loans.interest_payment.create', $item->loan->id) }}" class="btn btn-sm btn-primary" target="_blank">Collect</a>
-                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="10" class="text-center">No upcoming dues found.</td>
+                            <td colspan="9" class="text-center">No upcoming dues found.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -100,12 +96,13 @@
     $(document).ready(function() {
         $('#reportTable').DataTable({
             "paging": true,
-            "lengthChange": false,
+            "lengthChange": true,
             "searching": true,
             "ordering": true,
             "info": true,
             "autoWidth": false,
-            "pageLength": 25
+            "pageLength": 25,
+            "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]]
         });
     });
 </script>

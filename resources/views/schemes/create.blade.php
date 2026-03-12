@@ -81,7 +81,7 @@
 
                         <!-- Additional fields from image -->
                         <div class="col-md-3 mb-3">
-                            <label>Part Payment Allowed</label>
+                            <label class="font-weight-bold">Part Payment Allowed</label>
                             <select name="part_payment_allowed" class="form-control">
                                 <option value="1" {{ old('part_payment_allowed', $scheme->part_payment_allowed ?? 0) == 1 ? 'selected' : '' }}>Yes</option>
                                 <option value="0" selected>No</option>
@@ -89,7 +89,7 @@
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label>Part Release Allowed</label>
+                            <label class="font-weight-bold">Part Release Allowed</label>
                             <select name="part_release_allowed" class="form-control">
                                 <option value="1" {{ old('part_release_allowed', $scheme->part_release_allowed ?? 0) == 1 ? 'selected' : '' }}>Yes</option>
                                 <option value="0" selected>No</option>
@@ -97,21 +97,21 @@
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label>Pre-Closing Charge (%)</label>
+                            <label class="font-weight-bold">Pre-Closing Charge (%)</label>
                             <input type="number" step="0.01" name="pre_closing_charge_percent"
                                 value="{{ old('pre_closing_charge_percent', $scheme->pre_closing_charge_percent ?? 0) }}"
                                 class="form-control">
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label>Takeover Charge</label>
+                            <label class="font-weight-bold">Takeover Charge</label>
                             <input type="number" step="0.01" name="takeover_charge"
                                 value="{{ old('takeover_charge', $scheme->takeover_charge ?? 0) }}"
                                 class="form-control">
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label>Processing Fee Type</label>
+                            <label class="font-weight-bold">Processing Fee Type</label>
                             <select name="processing_fee_type" class="form-control" required>
                                 <option value="PERCENT" {{ old('processing_fee_type', $scheme->processing_fee_type ?? 'PERCENT') == 'PERCENT' ? 'selected' : '' }}>%</option>
                                 <option value="FIXED" {{ old('processing_fee_type', $scheme->processing_fee_type ?? '') == 'FIXED' ? 'selected' : '' }}>Fixed</option>
@@ -119,7 +119,7 @@
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <label>Processing Fee Value</label>
+                            <label class="font-weight-bold">Processing Fee Value</label>
                             <input type="number" step="0.01" name="processing_fee_value"
                                 value="{{ old('processing_fee_value', $scheme->processing_fee_value ?? 0) }}"
                                 class="form-control" required>
@@ -200,128 +200,108 @@
                 <!-- <div class="card shadow mb-4"> -->
                 <hr>
                 <div class="card-header bg-warning text-dark mt-4">
-                    <h5 class="mb-0">Loan Value Percentage by Gold Purity Grade</h5>
-                    <small class="text-muted">Set percentage of gold value to disburse as loan. Rate per gram is calculated automatically.</small>
+                    <h5 class="mb-0">Loan Value Amount by Gold Purity Grade</h5>
+                    <small class="text-muted">Set the loan amount to disburse per gram for each purity grade.</small>
                 </div>
                 <div class="card-body">
                     <div class="row">
                         @php
-                        $defaultRates = [
-                        'A' => 99.9,
-                        'B' => 91.6,
-                        'C' => 80,
-                        'D' => 75,
-                        'E' => 70,
+                        $gradeCaratMap = [
+                            'A' => 24,
+                            'B' => 22,
+                            'C' => 21,
+                            'D' => 20,
+                            'E' => 18,
                         ];
 
                         $rates = old('rates');
 
+                        // If creating/editing and we have saved rates (rate_per_gram)
                         if (is_null($rates) && $isEdit && $scheme->relationLoaded('loanValueRates')) {
-                        $rates = $scheme->loanValueRates
-                        ->pluck('loan_value_percent', 'grade')
-                        ->toArray();
+                            $rates = $scheme->loanValueRates
+                                ->pluck('rate_per_gram', 'grade')
+                                ->toArray();
                         }
 
+                        // If no input/saved data, calculate defaults from percentages
                         if (empty($rates) || !is_array($rates)) {
-                        $rates = $defaultRates;
+                            $rates = [];
                         }
 
-                        $rates = array_merge($defaultRates, $rates);
-
-                        foreach (['A', 'B', 'C', 'D', 'E'] as $grade) {
-                        $rates[$grade] = is_numeric($rates[$grade]) ? (float) $rates[$grade] : $defaultRates[$grade];
-                        }
-                        
                         // Get gold rates for display
                         $goldRates = $goldRates ?? [];
+
+                        // Ensure all grades have a value
+                        foreach (['A', 'B', 'C', 'D', 'E'] as $grade) {
+                            if (!isset($rates[$grade])) {
+                                $carat = $gradeCaratMap[$grade];
+                                $gRate = $goldRates[$carat] ?? 0;
+                                // Default to the full gold rate (Amount)
+                                $rates[$grade] = $gRate;
+                            }
+                            // Ensure float for display
+                            $rates[$grade] = (float) $rates[$grade];
+                        }
                         @endphp
-                        
-                        <div class="col-md-4 mb-3">
-                            <label class="font-weight-bold">Grade A - 24K</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" name="rates[A]" id="rate_A"
-                                    value="{{ $rates['A'] }}" class="form-control grade-percentage" data-grade="A" data-carat="24" style="max-width: 120px;">
-                               <span class="input-group-text me-2">%</span>
-                                <span class="input-group-text bg-outline-primary bg-sm">
-                                   RPG: ₹<span id="calc_A">{{ !empty($goldRates[24]) ? number_format(($rates['A'] / 100) * $goldRates[24], 2) : '0.00' }}</span>/g
-                                </span>
-                            </div>
-                            <small class="text-muted">Default: 99.9%
-                                @if(!empty($goldRates[24]))
-                                    | Gold Rate: ₹{{ number_format($goldRates[24]) }}/g
-                                @endif
-                            </small>
-                        </div>
+                        <table class="table table-bordered mb-0">
+                            <tr>
+                                <td>
+                                    <label class="font-weight-bold">Grade A - 24K</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" step="0.01" name="rates[A]" id="rate_A"
+                                            value="{{ number_format($rates['A'], 2, '.', '') }}" class="form-control" style="max-width: 120px;">
+                                        <span class="input-group-text">/g</span>
+                                    </div>
+                                </td>
 
-                        <div class="col-md-4 mb-3">
-                            <label class="font-weight-bold">Grade B - 22K</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" name="rates[B]" id="rate_B"
-                                    value="{{ $rates['B'] }}" class="form-control grade-percentage" data-grade="B" data-carat="22" style="max-width: 120px;">
-                                <span class="input-group-text me-2">%</span>
-                                <span class="input-group-text bg-outline-primary">
-                                   RPG: ₹<span id="calc_B">{{ !empty($goldRates[22]) ? number_format(($rates['B'] / 100) * $goldRates[22], 2) : '0.00' }}</span>/g</span>
-                            </div>
-                            <small class="text-muted">Default: 91.6%
-                                @if(!empty($goldRates[22]))
-                                    | Gold Rate: ₹{{ number_format($goldRates[22]) }}/g
-                                @endif
-                            </small>
-                        </div>
+                                <td>
+                                    <label class="font-weight-bold">Grade B - 22K</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" step="0.01" name="rates[B]" id="rate_B"
+                                            value="{{ number_format($rates['B'], 2, '.', '') }}" class="form-control" style="max-width: 120px;">
+                                        <span class="input-group-text">/g</span>
+                                    </div>
+                                    
+                                </td>
 
-                        <div class="col-md-4 mb-3">
-                            <label class="font-weight-bold">Grade C - 21K</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" name="rates[C]" id="rate_C"
-                                    value="{{ $rates['C'] }}" class="form-control grade-percentage" data-grade="C" data-carat="21" style="max-width: 120px;">
-                                <span class="input-group-text me-2">%</span>
-                                <span class="input-group-text bg-outline-primary">
-                                    RPG: ₹<span id="calc_C">{{ !empty($goldRates[21]) ? number_format(($rates['C'] / 100) * $goldRates[21], 2) : '0.00' }}</span>/g
-                                </span>
-                            </div>
-                            <small class="text-muted">Default: 80%
-                                @if(!empty($goldRates[21]))
-                                    | Gold Rate: ₹{{ number_format($goldRates[21]) }}/g
-                                @endif
-                            </small>
-                        </div>
+                                <td>
+                                    <label class="font-weight-bold">Grade C - 21K</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" step="0.01" name="rates[C]" id="rate_C"
+                                            value="{{ number_format($rates['C'], 2, '.', '') }}" class="form-control" style="max-width: 120px;">
+                                        <span class="input-group-text">/g</span>
+                                    </div>
+                                
+                                </td>
 
-                        <div class="col-md-4 mb-3">
-                            <label class="font-weight-bold">Grade D - 20K</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" name="rates[D]" id="rate_D"
-                                    value="{{ $rates['D']  }}" class="form-control grade-percentage" data-grade="D" data-carat="20" style="max-width: 120px;">
-                                <span class="input-group-text me-2">%</span>
-                                <span class="input-group-text bg-outline-primary">
-                                    RPG: ₹<span id="calc_D">{{ !empty($goldRates[20]) ? number_format(($rates['D'] / 100) * $goldRates[20], 2) : '0.00' }}</span>/g</strong>
-                                </span>
-                            </div>
-                            <small class="text-muted">Default: 75%
-                                @if(!empty($goldRates[20]))
-                                    | Gold Rate: ₹{{ number_format($goldRates[20]) }}/g
-                                @endif
-                            </small>
-                        </div>
+                                <td>
+                                    <label class="font-weight-bold">Grade D - 20K</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" step="0.01" name="rates[D]" id="rate_D"
+                                            value="{{ number_format($rates['D'], 2, '.', '') }}" class="form-control" style="max-width: 120px;">
+                                        <span class="input-group-text">/g</span>
+                                    </div>
+                                
+                                </td>
 
-                        <div class="col-md-4 mb-3">
-                            <label class="font-weight-bold">Grade E - 18K</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" name="rates[E]" id="rate_E"
-                                    value="{{ $rates['E']  }}" class="form-control grade-percentage" data-grade="E" data-carat="18" style="max-width: 120px;">
-                                <span class="input-group-text me-2">%</span>
-                                <span class="input-group-text bg-outline-primary">
-                                    RPG: ₹<span id="calc_E">{{ !empty($goldRates[18]) ? number_format(($rates['E'] / 100) * $goldRates[18], 2) : '0.00' }}</span>/g</strong>
-                                </span>
-                            </div>
-                            <small class="text-muted">Default: 70%
-                                @if(!empty($goldRates[18]))
-                                    | Gold Rate: ₹{{ number_format($goldRates[18]) }}/g
-                                @endif
-                            </small>
-                        </div>
-                    </div>
+                                <td>
+                                    <label class="font-weight-bold">Grade E - 18K</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        <input type="number" step="0.01" name="rates[E]" id="rate_E"
+                                            value="{{ number_format($rates['E'], 2, '.', '') }}" class="form-control" style="max-width: 120px;">
+                                        <span class="input-group-text">/g</span>
+                                    </div>
+                                
+                                </td>
+                            </tr>    
+                        </table>
 
-                    <script>
+                    <!-- <script>
                         // Real-time calculation of rate_per_gram
                         const goldRatesJS = @json($goldRates ?? []);
                         
@@ -334,7 +314,7 @@
                             const calculatedRate = (percentage / 100) * goldRate;
                             $('#calc_' + grade).text(calculatedRate.toFixed(2));
                         });
-                    </script>
+                    </script> -->
 
                     <!-- <div class="alert alert-info mt-3">
                         <strong>Note:</strong> The percentage entered here determines how much loan amount is disbursed against the current market value of pledged gold for each purity grade.

@@ -48,8 +48,15 @@
                                                 <div class="row g-2">
 
                                                     <div class="col-md-4">
-                                                        <label class="form-label fw-bold">KYC ID NO.</label>
-                                                        <input type="text" name="kyc_id" class="form-control bg-light" value="{{ $kycId }}" readonly>
+                                                        <label class="form-label fw-bold">KYC ID NO.<span class="text-danger">*</span></label>
+                                                        <input type="text" name="kyc_id" class="form-control" value="{{ $kycId }}">
+                                                        @error('kyc_id') <small class="text-danger">{{ $message }}</small> @enderror
+                                                    </div>
+
+                                                    <div class="col-md-4">
+                                                        <label class="form-label fw-bold">KYC Date <span class="text-danger">*</span></label>
+                                                        <input type="date" name="kyc_date" class="form-control" value="{{ old('kyc_date', date('Y-m-d')) }}">
+                                                        @error('kyc_date') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
 
                                                     <div class="col-md-4">
@@ -117,7 +124,7 @@
                                                         @error('education') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
 
-                                                    <div class="col-md-4">
+                                                      <div class="col-md-4">
                                                         <label class="form-label fw-bold">Gender <span class="text-danger">*</span></label>
                                                         <select name="gender" class="form-select @error('gender') is-invalid @enderror">
                                                             <option value="">Select</option>
@@ -127,28 +134,7 @@
                                                         </select>
                                                         @error('gender') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
-
-                                                </div>
-                                            </div>
-
-                                            <!-- Customer Photo -->
-                                            <div class="col-2 text-center">
-                                                <div class="mx-auto d-inline-block border border-dark p-2 bg-white rounded">
-                                                    <img id="photo_preview" src="{{ asset('images/placeholder-photo.png') }}" class="img-fluid" style="width:150px; height:150px; object-fit:cover;">
-                                                </div>
-                                                <div class="mt-3">
-                                                    <label class="btn btn-outline-primary btn-sm">
-                                                        Upload Photo <span class="text-danger">*</span>
-                                                        <input type="file" name="customer_photo" hidden accept="image/*" onchange="previewImage(event)">
-                                                    </label>
-                                                    @error('customer_photo') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
-                                                </div>
-                                            </div>
-
-                                            <!-- Addresses -->
-                                            <div class="col-12 mt-4">
-                                                <div class="row g-3">
-                                                    <div class="col-md-3">
+                                                    <div class="col-md-4">
                                                         <label class="form-label fw-bold">Loan Type <span class="text-danger">*</span></label>
                                                         <select name="loan_type" class="form-select @error('loan_type') is-invalid @enderror">
                                                             <option value="">Select</option>
@@ -157,12 +143,12 @@
                                                         </select>
                                                         @error('loan_type') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
-                                                    <div class="col-md-3">
+                                                    <div class="col-md-4">
                                                         <label class="form-label fw-bold">Religion</label>
                                                         <input type="text" name="religions" class="form-control @error('religions') is-invalid @enderror" value="{{ old('religions') }}">
                                                         @error('religions') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
-                                                    <div class="col-md-3">
+                                                    <div class="col-md-4">
                                                         <label class="form-label fw-bold">Residential Status </label>
                                                         <select name="residential_status" class="form-select">
                                                             <option value="">Select</option>
@@ -174,13 +160,39 @@
                                                         <!-- @error('residential_status') <small class="text-danger">{{ $message }}</small> @enderror -->
                                                     </div>
 
-                                                    <div class="col-md-3">
+                                                    <div class="col-md-4">
                                                         <label class="form-label fw-bold">Residential Since</label>
                                                         <input type="text" name="residential_since" class="form-control @error('residential_since') is-invalid @enderror" value="{{ old('residential_since') }}">
                                                         @error('residential_since') <small class="text-danger">{{ $message }}</small> @enderror
                                                     </div>
+                                                   
 
+                                                </div>
+                                            </div>
 
+                                            <!-- Customer Photo -->
+                                            <div class="col-2 text-center">
+                                                <div class="mx-auto d-inline-block border border-dark p-2 bg-white rounded">
+                                                    <img id="photo_preview" src="{{ asset('images/placeholder-photo.png') }}" class="img-fluid" style="width:150px; height:150px; object-fit:cover;">
+                                                </div>
+                                                <div class="mt-3 d-flex flex-column gap-2">
+                                                    <label class="btn btn-outline-primary btn-sm">
+                                                        <i class="fa fa-upload"></i> Upload Photo <span class="text-danger">*</span>
+                                                        <input type="file" name="customer_photo" hidden accept="image/*" onchange="previewImage(event)">
+                                                    </label>
+                                                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#webcamModal">
+                                                        <i class="fa fa-camera"></i> Capture Photo
+                                                    </button>
+                                                    <input type="hidden" name="customer_photo_captured" id="customer_photo_captured">
+                                                    @error('customer_photo') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
+                                                </div>
+                                            </div>
+
+                                            <!-- Addresses -->
+                                            <div class="col-12 mt-4">
+                                               
+                                                <div class="row g-3">
+                                                 
                                                     <div class="col-md-6">
                                                         <label class="form-label fw-bold">Residential Address <span class="text-danger">*</span></label>
                                                         <textarea name="residential_address" class="form-control @error('residential_address') is-invalid @enderror" rows="3">{{ old('residential_address') }}</textarea>
@@ -399,11 +411,49 @@
     </div>
 </section>
 
+<!-- Webcam Modal -->
+<div class="modal fade" id="webcamModal" tabindex="-1" aria-labelledby="webcamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="webcamModalLabel"><i class="fa fa-camera"></i> Capture Customer Photo</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center bg-light">
+                <div class="webcam-container position-relative mx-auto border rounded shadow-sm bg-white" style="width: 100%; max-width: 640px; aspect-ratio: 4/3; overflow: hidden;">
+                    <video id="webcam_feed" autoplay playsinline class="w-100 h-100" style="object-fit: cover;"></video>
+                    <div id="camera_loading" class="position-absolute top-50 start-50 translate-middle">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <canvas id="webcam_canvas" style="display:none;"></canvas>
+                <div class="mt-3 text-muted small">
+                    <i class="fa fa-info-circle"></i> Please ensure your face is clearly visible in the frame.
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center border-top-0 pb-4 bg-light">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                    <i class="fa fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-primary px-4" id="capture_btn">
+                    <i class="fa fa-camera-retro"></i> Capture & Use Photo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     function previewImage(event) {
         const reader = new FileReader();
         reader.onload = function() {
             document.getElementById('photo_preview').src = reader.result;
+            // Clear captured webcam photo if a file is selected
+            if (document.getElementById('customer_photo_captured')) {
+                document.getElementById('customer_photo_captured').value = '';
+            }
         }
         reader.readAsDataURL(event.target.files[0]);
     }
@@ -423,11 +473,75 @@
         input.addEventListener('input', function(e) {
             // Remove any non-digit characters
             this.value = this.value.replace(/\D/g, '');
-            // Limit to 10 digits
+            // Limit to 12 digits
             if (this.value.length > 12) {
                 this.value = this.value.slice(0, 12);
             }
         });
+    });
+
+    // Webcam Handling
+    let stream = null;
+    const webcamModal = document.getElementById('webcamModal');
+    const webcamFeed = document.getElementById('webcam_feed');
+    const webcamCanvas = document.getElementById('webcam_canvas');
+    const captureBtn = document.getElementById('capture_btn');
+    const cameraLoading = document.getElementById('camera_loading');
+    const photoPreview = document.getElementById('photo_preview');
+    const capturedInput = document.getElementById('customer_photo_captured');
+    const fileInput = document.querySelector('input[name="customer_photo"]');
+
+    webcamModal.addEventListener('shown.bs.modal', async function () {
+        cameraLoading.style.display = 'block';
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: "user"
+                } 
+            });
+            webcamFeed.srcObject = stream;
+            webcamFeed.onloadedmetadata = () => {
+                cameraLoading.style.display = 'none';
+            };
+        } catch (err) {
+            console.error("Webcam error:", err);
+            alert("Could not access webcam: " + err.message + "\nPlease ensure you have given camera permissions.");
+            bootstrap.Modal.getInstance(webcamModal).hide();
+        }
+    });
+
+    webcamModal.addEventListener('hidden.bs.modal', function () {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+        webcamFeed.srcObject = null;
+    });
+
+    captureBtn.addEventListener('click', function () {
+        if (!stream) return;
+        
+        const context = webcamCanvas.getContext('2d');
+        webcamCanvas.width = webcamFeed.videoWidth;
+        webcamCanvas.height = webcamFeed.videoHeight;
+        
+        // Draw the current frame from the video onto the canvas
+        context.drawImage(webcamFeed, 0, 0, webcamCanvas.width, webcamCanvas.height);
+        
+        // Convert canvas to base64
+        const imageData = webcamCanvas.toDataURL('image/png');
+        
+        // Update preview and hidden input
+        photoPreview.src = imageData;
+        capturedInput.value = imageData;
+        
+        // Clear file input if a photo was captured via webcam
+        fileInput.value = '';
+        
+        // Close modal
+        bootstrap.Modal.getInstance(webcamModal).hide();
     });
 </script>
 @endsection

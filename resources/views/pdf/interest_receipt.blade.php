@@ -32,7 +32,7 @@
             @include('pdf.interest_receipt_content')
         </div>
         
-        <div style="border-bottom: 1px dashed black; margin: 30px 0;"></div>
+        <div style="border-bottom: 1px dashed black; margin: 20px 0;"></div>
         
         <div style="position: relative;">
             <div style="position: absolute; top: -10px; right: 0; font-size: 8pt; font-weight: bold;">BORROWER COPY</div>

@@ -79,11 +79,11 @@ class GoldLoanSchemeController extends Controller
             'slabs.*.pm' => 'required|numeric|min:0',
             'slabs.*.pa' => 'required|numeric|min:0',
             'rates' => 'required|array',
-            'rates.A' => 'required|numeric|min:0|max:100',
-            'rates.B' => 'required|numeric|min:0|max:100',
-            'rates.C' => 'required|numeric|min:0|max:100',
-            'rates.D' => 'required|numeric|min:0|max:100',
-            'rates.E' => 'required|numeric|min:0|max:100',
+            'rates.A' => 'required|numeric|min:0',
+            'rates.B' => 'required|numeric|min:0',
+            'rates.C' => 'required|numeric|min:0',
+            'rates.D' => 'required|numeric|min:0',
+            'rates.E' => 'required|numeric|min:0',
         ]);
 
         DB::transaction(function () use ($request) {
@@ -146,11 +146,18 @@ class GoldLoanSchemeController extends Controller
             
             // Loan Value Rates (A, B, C, D, E)
             foreach ($gradeCaratMap as $grade => $carat) {
-                $loanValuePercent = $request->rates[$grade];
+                $rateInput = $request->rates[$grade];
                 $goldRate = $goldRates[$carat] ?? 0;
                 
-                // Calculate rate_per_gram = (loan_value_percent / 100) * gold_rate
-                $ratePerGram = ($loanValuePercent / 100) * $goldRate;
+                // Calculate logic: Input is now Amount (Rate Per Gram)
+                // We still store percentage for backward compatibility or reference
+                if ($goldRate > 0) {
+                    $loanValuePercent = ($rateInput / $goldRate) * 100;
+                } else {
+                    $loanValuePercent = 0;
+                }
+                
+                $ratePerGram = $rateInput;
                 
                 SchemeLoanValueRate::create([
                     'scheme_id' => $scheme->id,
@@ -205,11 +212,11 @@ class GoldLoanSchemeController extends Controller
             'slabs.*.pm' => 'required|numeric|min:0',
             'slabs.*.pa' => 'required|numeric|min:0',
             'rates' => 'required|array',
-            'rates.A' => 'required|numeric|min:0|max:100',
-            'rates.B' => 'required|numeric|min:0|max:100',
-            'rates.C' => 'required|numeric|min:0|max:100',
-            'rates.D' => 'required|numeric|min:0|max:100',
-            'rates.E' => 'required|numeric|min:0|max:100',
+            'rates.A' => 'required|numeric|min:0',
+            'rates.B' => 'required|numeric|min:0',
+            'rates.C' => 'required|numeric|min:0',
+            'rates.D' => 'required|numeric|min:0',
+            'rates.E' => 'required|numeric|min:0',
         ]);
 
         DB::transaction(function () use ($request, $id) {
@@ -275,11 +282,18 @@ class GoldLoanSchemeController extends Controller
             // Update loan value rates (delete & recreate)
             SchemeLoanValueRate::where('scheme_id', $id)->delete();
             foreach ($gradeCaratMap as $grade => $carat) {
-                $loanValuePercent = $request->rates[$grade];
+                $rateInput = $request->rates[$grade];
                 $goldRate = $goldRates[$carat] ?? 0;
                 
-                // Calculate rate_per_gram = (loan_value_percent / 100) * gold_rate
-                $ratePerGram = ($loanValuePercent / 100) * $goldRate;
+                 // Calculate logic: Input is now Amount (Rate Per Gram)
+                // We still store percentage for backward compatibility or reference
+                if ($goldRate > 0) {
+                    $loanValuePercent = ($rateInput / $goldRate) * 100;
+                } else {
+                    $loanValuePercent = 0;
+                }
+                
+                $ratePerGram = $rateInput;
                 
                 SchemeLoanValueRate::create([
                     'scheme_id' => $id,

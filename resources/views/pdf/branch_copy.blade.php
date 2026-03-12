@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Branch Copy - {{ $loan->application_no }}</title>
-    <link rel="icon" href="{{ asset('images/favicon1.png') }}" type="image/x-icon">
+    <link rel="icon" href="https://tgkfinance.com/gold-loan/public/images/favicon1.png" type="image/x-icon">
     <style>
         @page {
             margin: 10px;

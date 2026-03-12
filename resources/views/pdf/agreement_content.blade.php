@@ -216,6 +216,7 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
             <div class="term-text">उधारकर्ता को ब्याज भुगतान अनुस्मारक के लिए एसएमएस/कॉल प्राप्त करने में कोई आपत्ति नहीं है।</div>
         </div>
         <div style="page-break-before: always;"></div>
+        
         <div class="term-row" style="padding-top: 30px;">
             <div class="term-num">11.</div>
             <div class="term-text">उधारकर्ता सहमत है और कंपनी को हमारे द्वारा प्रस्तावित विभिन्न उत्पाद/सेवाओं पर संपर्क/संचार करने के लिए अधिकृत करता है।</div>
@@ -362,10 +363,10 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
     <!-- Space for Stamp Printing (Approx 65% of page) -->
     <div style="height: 650px;"></div>
 
-    <div class="affidavit-section" style="font-family: Arial, sans-serif; font-size: 8pt; line-height: 1.4; padding-top: 20px;">
-        <div class="text-center bold underline" style="font-size: 10pt; margin-bottom: 20px;">AFFIDAVIT CUM UNDERTAKING FOR LOAN AGAINST PLEDGED ORNAMENTS</div>
+    <div class="affidavit-section" style="font-family: Arial, sans-serif; font-size: 8pt; line-height: 1.4; padding-top: 15px;">
+        <div class="text-center bold underline" style="font-size: 10pt; margin-bottom: 15px;">AFFIDAVIT CUM UNDERTAKING FOR LOAN AGAINST PLEDGED ORNAMENTS</div>
         
-        <div style="margin-bottom: 15px; text-align: justify;">
+        <div style="margin-bottom: 10px; text-align: justify;">
             I /We <span class="bold">{{ strtoupper($loan->customer->name) }}</span>, having Pan No. <span class="bold">{{ $loan->customer->pan_number ?? '_________________' }}</span> & 
             Aadhar No. <span class="bold">{{ $loan->customer->aadhaar_number ?? '_________________' }}</span>, aged about <span class="bold">{{ $loan->customer->age ?? '_____' }}</span> years, an Indian inhabitant, having address at 
             <span class="bold">{{ $loan->customer->kyc_details['residential_address'] ?? '_____________________________________________________________________________________' }}</span>, 
@@ -383,11 +384,12 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
             8. I / we hereby state that the receipt submitted to Trusted Gold Key Finance is original and true.<br>
             9. I/we do hereby state that I have request / applied for loan against the said gold ornaments to be pledged with Trusted Gold Key Finance.<br>
             10. I/we hereby keeping the said gold ornaments with Trusted Gold Key Finance for loan amount of Rs. <span class="bold">{{ number_format($loan->loan_amount, 2) }}</span> /-<br>
-            11. I further states that I/we with our own consent without any influence keeping the said gold ornament with Trusted Gold Key Finance as detailed in <span class="bold"><I><u>Annexure-I</u></I>.<br>
+            11. I further states that I/we with our own consent without any influence keeping the said gold ornament with Trusted Gold Key Finance as detailed in <span class="bold"><I><u>Annexure-I</u></I></span>.<br>
+            12. I/we do hereby state that I/we have received sum of Rs. <span class="bold">{{ number_format($loan->loan_amount, 2) }}</span> (Cash Rs. <span class="bold">{{ number_format($loan->payment_cash, 2) }}</span>, Bank Rs. <span class="bold">{{ number_format($loan->payment_bank, 2) }}</span>) vide <span class="bold">SUM OF RS. @numberToWords($loan->loan_amount)</span> towards pledged of said gold ornaments.
         </div>    
         <div style="page-break-before: always;"></div>
-        <div style="margin-top: 30px; text-align: justify;">
-            12. I/we do hereby state that I/we have received sum of Rs. <span class="bold">{{ number_format($loan->loan_amount, 2) }}</span> vide <span class="bold">SUM OF RS. @numberToWords($loan->loan_amount)</span> towards pledged of said gold ornaments.<br>
+        <div style="margin-top: 20px; text-align: justify;">
+            
             13. I/we state that the quality of pledged gold ornaments is pure and duly marketable in nature.<br>
             14. I/we here by state that I / we shall be bound by all the terms and conditions of the Trusted Gold Key Finance and such terms and conditions of the Trusted Gold Key Finance in each term which is undisputed to me/us.<br>
             15. I/we state that I/we understand and agree to pay the loan processing fees, interest, late payment charges, default interest and other charges for delay in repayment of loan and/or its installments to the Trusted Gold Key Finance from the date of said loan.<br>
@@ -403,14 +405,14 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
 
     <!-- ANNEXURE SECTION -->
    
-    <div class="annexure-section" style="font-family: Arial, sans-serif; font-size: 8pt; padding-top: 10px;">
+    <div class="annexure-section" style="font-family: Arial, sans-serif; font-size: 8pt; padding-top: 0px;">
         <table width="100%">
             <tr>
-                <td width="60%">
+                <!-- <td width="60%">
                    
-                </td>
+                </td> -->
                 <td width="40%" class="text-right">
-                    <div style="margin-bottom: 25px;">Deponent</div>
+                    <div  class="bold" style="margin-bottom: 5px;">Deponent</div>
                     <div style="line-height: 2;">
                         Name: _________________________________<br>
                         Address: _______________________________<br>
@@ -421,9 +423,9 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
             </tr>
         </table>
 
-        <div style="margin-top: 10px;">
+        <div style="margin-top: 5px;">
             <div class="bold">Witness:</div>
-            <div style="margin-top: 5px; line-height: 2;">
+            <div style="margin-top: 0px; line-height: 2;">
                 Signature: _______________________________<br>
                 Name: __________________________________<br>
                 Address: ________________________________<br>
@@ -431,10 +433,10 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
             </div>
         </div>
 
-        <div class="text-center bold underline" style="font-size: 11pt; margin-top: 40px; margin-bottom: 10px;">Annexure-I</div>
-        <div class="text-center bold underline" style="font-size: 9pt; margin-bottom: 15px;">Details of Gold Ornament to be Taken Over by Trusted Gold Key Finance.</div>
+        <div class="text-center bold underline" style="font-size: 11pt; margin-top: 0px; margin-bottom: 8px;">Annexure-I</div>
+        <div class="text-center bold underline" style="font-size: 9pt; margin-bottom: 10px;">Details of Gold Ornament to be Taken Over by Trusted Gold Key Finance.</div>
 
-        <table class="items-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+        <table class="items-table" style="width: 100%; border-collapse: collapse; margin-bottom: 5px;">
             <thead>
                 <tr>
                     <th style="border: 1px solid grey; padding: 4px; font-size: 7pt;">SR NO.</th>
@@ -457,15 +459,22 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
                 </tr>
                 @endforeach
                
-                <tr>
-                    <td style="border: 1px solid grey; padding: 4px; height: 18px;"></td>
-                    <td style="border: 1px solid grey; padding: 4px;"></td>
-                    <td style="border: 1px solid grey; padding: 4px;"></td>
-                    <td style="border: 1px solid grey; padding: 4px;"></td>
-                    <td style="border: 1px solid grey; padding: 4px;"></td>
-                    <td style="border: 1px solid grey; padding: 4px;"></td>
-                </tr>
-            
+                @php
+                    $rowCount = count($items);
+                    $blankRows = max(0, 6 - $rowCount);
+                @endphp
+
+                @for($i = 0; $i < $blankRows; $i++)
+                    <tr>
+                        <td style="border: 1px solid grey; padding: 4px; height: 10px;"></td>
+                        <td style="border: 1px solid grey; padding: 4px;"></td>
+                        <td style="border: 1px solid grey; padding: 4px;"></td>
+                        <td style="border: 1px solid grey; padding: 4px;"></td>
+                        <td style="border: 1px solid grey; padding: 4px;"></td>
+                        <td style="border: 1px solid grey; padding: 4px;"></td>
+                    </tr>
+                @endfor
+                
                 <tr class="bold">
                     <td colspan="2" style="border: 1px solid grey; padding: 4px; text-align: center;">TOTAL</td>
                     <td style="border: 1px solid grey; padding: 4px; text-align: center;">{{ collect($items)->sum('count') }}</td>
@@ -477,12 +486,21 @@ $today = $loan->loan_date ? $loan->loan_date->format('d-m-Y') : now()->format('d
         </table>
 
         <table width="100%" style="border-collapse: collapse; margin-top: 10px;">
-            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; width: 40%;">LOAN NUMBER</td><td style="border: 1px solid grey; padding: 3px;">{{ $loan->loan_no }}</td></tr>
-            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold;">LOAN AMOUNT</td><td style="border: 1px solid grey; padding: 3px;"><span style="font-family: DejaVu Sans;">&#8377;</span> {{ number_format($loan->loan_amount, 2) }}</td></tr>
-            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold;">RATE OF INTEREST</td><td style="border: 1px solid grey; padding: 3px;">{{ number_format($loan->interest_rate * 12, 2) }}% (Per Annum)</td></tr>
-            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold;">CASH</td><td style="border: 1px solid grey; padding: 3px;"><span style="font-family: DejaVu Sans;">&#8377;</span> {{ number_format($loan->loan_amount - $loan->processing_fee, 2) }}</td></tr>
-            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold;">BANK</td><td style="border: 1px solid grey; padding: 3px;">-</td></tr>
-            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold;">OTHERS</td><td style="border: 1px solid grey; padding: 3px;">-</td></tr>
+            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; width: 40%; font-size: 7pt;" >LOAN NUMBER</td><td style="border: 1px solid grey; padding: 3px; font-size: 7pt;">{{ $loan->loan_no }}</td></tr>
+            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; font-size: 7pt;">LOAN AMOUNT</td><td style="border: 1px solid grey; padding: 3px; font-size: 7pt;"><span style="font-family: DejaVu Sans;">&#8377;</span> {{ number_format($loan->loan_amount, 2) }}</td></tr>
+            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; font-size: 7pt;">RATE OF INTEREST</td><td style="border: 1px solid grey; padding: 3px; font-size: 7pt;">{{ number_format($loan->interest_rate * 12, 2) }}% (Per Annum)</td></tr>
+            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; font-size: 7pt;">CASH</td><td style="border: 1px solid grey; padding: 3px; font-size: 7pt;"><span style="font-family: DejaVu Sans;">&#8377;</span> {{ number_format($loan->payment_cash, 2) }}</td></tr>
+            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; font-size: 7pt;">BANK</td><td style="border: 1px solid grey; padding: 3px; font-size: 7pt;"><span style="font-family: DejaVu Sans;">&#8377;</span> {{ number_format($loan->payment_bank, 2) }}</td></tr>
+            <tr><td style="border: 1px solid grey; padding: 3px; font-weight: bold; font-size: 7pt;">OTHERS</td><td style="border: 1px solid grey; padding: 3px; font-size: 7pt;"><span style="font-family: DejaVu Sans;">&#8377;</span> {{ number_format($loan->payment_others, 2) }}</td></tr>
         </table>
+        <div>
+            <div style="margin-top: 5px;">
+                <div style="line-height: 3;">
+                    <div class="bold">Customer Name:-</div>
+                    <div class="bold">Customer Sign:-</div>
+                    <div class="bold">Date:-</div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

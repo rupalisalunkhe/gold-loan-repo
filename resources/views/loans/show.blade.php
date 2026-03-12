@@ -4,9 +4,9 @@
 <section class="page-content">
     <div class="container-fluid">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3>Loan Application: {{ $loan->application_no }}
-                @if($loan->loan_no)
-                <span class="badge bg-success ml-2 badge-lg">Loan No: {{ $loan->loan_no }}</span>
+            <h3>Loan No: {{ $loan->loan_no }}
+                @if($loan->application_no)
+                <span class="badge bg-success ml-2 badge-lg">Application No: {{ $loan->application_no }}</span>
                 @endif
             </h3>
             <a href="{{ route('admin.loans.index') }}" class="btn btn-secondary">← Back to List</a>
@@ -74,6 +74,9 @@
                                 </div>
                             </div>
                             @endif
+                            <!-- <a href="{{-- route('admin.loans.print_receipt', $loan) --}}" target="_blank" class="btn btn-info mb-3">
+                                <i class="fa fa-file-pdf"></i> View Borrower Receipt
+                            </a> -->
                     </div>
                 </div>
             </div>
@@ -127,6 +130,7 @@
                                                     <option value="B" {{ ($item['carat'] ?? '') == 'B' ? 'selected' : (($item['carat'] ?? '') == '22' ? 'selected' : '') }}>B</option>
                                                     <option value="C" {{ ($item['carat'] ?? '') == 'C' ? 'selected' : '' }}>C</option>
                                                     <option value="D" {{ ($item['carat'] ?? '') == 'D' ? 'selected' : '' }}>D</option>
+                                                    <option value="E" {{ ($item['carat'] ?? '') == 'D' ? 'selected' : '' }}>E</option>
                                                 </select>
                                             </td>
                                             <!-- Hidden or Readonly Rate & Valuation -->
@@ -188,6 +192,21 @@
                             <input type="number" name="processing_fee" id="processing_fee" value="0" class="form-control">
                             <small class="text-muted">{{ $schemeDetails->processing_fee_type == 'PERCENT' ? 'On Sanction Amount '. $schemeDetails->processing_fee_value . '%' : '₹' . $schemeDetails->processing_fee_value }}</small>
                         </div>
+
+                        <!-- PF Option -->
+                        <div class="col-md-4 mb-3">
+                            <label class="font-weight-bold">PF Option</label>
+                            <div class="mt-2">
+                                <div class="custom-control custom-radio custom-control-inline ">
+                                    <input type="radio" id="pf_unpaid" name="pf_payment_status" class="custom-control-input pf_payment_status" value="0" {{ $loan->pf_payment_status == '0' ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="pf_unpaid">Unpaid</label>
+                                </div>
+                                <div class="custom-control custom-radio custom-control-inline">
+                                    <input type="radio" id="pf_paid" name="pf_payment_status" class="custom-control-input pf_payment_status" value="1" {{ $loan->pf_payment_status == '1' ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="pf_paid">Paid</label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <h5 class="mt-3">Payment Disbursement Details</h5>
@@ -201,19 +220,19 @@
 
                         <div class="col-md-3 mb-3">
                             <label>Cash Payment (₹)</label>
-                            <input type="number" name="payment_cash" id="payment_cash" class="form-control payment-input" value="0">
+                            <input type="number" name="payment_cash" id="payment_cash" class="form-control payment-input" >
                         </div>
                         <div class="col-md-3 mb-3">
                             <label>Bank Transfer (₹)</label>
-                            <input type="number" name="payment_bank" id="payment_bank" class="form-control payment-input" value="0">
+                            <input type="number" name="payment_bank" id="payment_bank" class="form-control payment-input" >
                         </div>
                         <div class="col-md-3 mb-3">
                             <label>Other Adjustment (₹)</label>
-                            <input type="number" name="payment_others" id="payment_others" class="form-control payment-input" value="0">
+                            <input type="number" name="payment_others" id="payment_others" class="form-control payment-input" >
                         </div>
                          <div class="col-md-3 mb-3">
                             <label><strong>Total Disbursing:</strong></label>
-                            <input type="text" id="total_disbursing" class="form-control-plaintext font-weight-bold" readonly value="0">
+                            <input type="text" id="total_disbursing" class="form-control-plaintext font-weight-bold" readonly >
                         </div>
                     </div>
 
@@ -289,7 +308,12 @@
                     // or just calculate the total as they type.
                     
                     const total = cash + bank + others;
-                    const expectedTotal = sanction - pf;
+
+                    // PF logic: If deducted, expected disbursement = sanction - pf.
+                    // If paid separately, expected disbursement = sanction.
+                   // const pfMethod = document.querySelector('input[name="pf_payment_status"]:checked').value;
+                    //const expectedTotal = pfMethod === '0' ? (sanction - pf) : sanction;
+                    const expectedTotal = sanction;
                     
                     totalDisplay.value = '₹' + total.toLocaleString('en-IN');
                     
@@ -310,6 +334,10 @@
                 
                 [cashInput, bankInput, othersInput, pfInput].forEach(input => {
                     input.addEventListener('input', calculatePaymentTotal);
+                });
+
+                document.querySelectorAll('.pf_payment_status').forEach(radio => {
+                    radio.addEventListener('change', calculatePaymentTotal);
                 });
                 
                 
@@ -492,12 +520,10 @@
                         @if($loan->payment_bank > 0) Bank: ₹{{ number_format($loan->payment_bank) }} <br> @endif
                     </div>
                     
-                    <a href="{{ route('admin.loans.print_receipt', $loan) }}" target="_blank" class="btn btn-info mb-3">
-                        <i class="fa fa-file-pdf"></i> View Receipt
-                    </a>
-                    <a href="{{ route('admin.loans.interest_payment.create', $loan->id) }}" class="btn btn-warning mb-3">
+                   
+                    <!-- <a href="{{-- route('admin.loans.interest_payment.create', $loan->id) --}}" class="btn btn-warning mb-3">
                         <i class="fa fa-money-bill-wave"></i> Pay Interest
-                    </a>
+                    </a> -->
 
                     <!-- Interest Payment History -->
                     <div class="card shadow mt-4">

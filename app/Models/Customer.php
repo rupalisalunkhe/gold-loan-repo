@@ -10,6 +10,7 @@ class Customer extends Model
 {
     protected $fillable = [
         'kyc_id',
+        'kyc_date',
         'loan_type',
         'name',
         'father_husband_name',

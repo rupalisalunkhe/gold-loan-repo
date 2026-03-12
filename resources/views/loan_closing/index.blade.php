@@ -6,7 +6,10 @@
         <div class="row">
             <div class="col-lg-12">
                 <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h3>Loan Closing</h3>
+                    <h3>Loan Closing History</h3>
+                    <a href="{{ route('admin.loan-closing.select') }}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> New Loan Closing
+                    </a>
                 </div>
             </div>
         </div>
@@ -81,6 +84,7 @@
                                 <th>Customer</th>
                                 <th>Loan Amount</th>
                                 <th>Loan Date</th>
+                                <th>Status</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -118,6 +122,7 @@
                 { data: 'customer_details', orderable: false },
                 { data: 'loan_amount' },
                 { data: 'loan_date' },
+                { data: 'status_badge', orderable: false, searchable: false },
                 { data: 'action', orderable: false, searchable: false }
             ],
             order: [[4, 'desc']]

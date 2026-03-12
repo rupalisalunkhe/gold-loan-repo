@@ -24,9 +24,9 @@
     .photos-container { position: absolute; right: 50px; top: 120px; bottom: 10px; width: 100px; }
     @endif
 
-    .photo-frame { width: 100px; height: 80px; border: 1px solid grey; margin-bottom: 3px; text-align: center; position: relative; overflow: hidden; padding: 2px;}
-    .photo-frame img { max-width: 100%; max-height: 100%; display: block; margin: 0 auto; }
-    .photo-title { position: absolute; top: 0; left: 0; font-size: 5pt; background: rgba(255,255,255,0.8); padding: 0px 2px; font-weight: bold; }
+    .photo-frame { width: 100px; height: 80px; border: 1px solid grey; margin-bottom: 3px; text-align: center; position: relative; overflow: hidden; padding: 0;}
+    .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-title { position: absolute; top: 0; left: 0; font-size: 5pt; background: rgba(255,255,255,0.7); padding: 1px 3px; font-weight: bold; z-index: 10; }
 
     .bank-penalty-box { margin-top: 2px; }
     .bank-sub { width: 62%; float: left; }
@@ -70,13 +70,15 @@
             <tr><td class="receipt-label">BORROWER NAME</td><td class="receipt-value">{{ strtoupper($loan->customer->name) }}</td></tr>
             <tr><td class="receipt-label">GOLD LOAN NO.</td><td class="receipt-value">{{ $loan->loan_no }}</td></tr>
             <tr><td class="receipt-label">CUSTOMER KYC NO.</td><td class="receipt-value">{{ $loan->customer->kyc_id }}</td></tr>
-            <tr><td class="receipt-label">BORROWER TYPE</td><td class="receipt-value">EXISTING</td></tr>
+            <tr><td class="receipt-label">BORROWER TYPE</td><td class="receipt-value">{{ strtoupper($loan->borrower_type) }}</td></tr>
             <tr><td class="receipt-label">PRODUCT</td><td class="receipt-value">GOLD LOAN / SECURED LOAN</td></tr>
             <tr><td class="receipt-label">LOAN AMOUNT</td><td class="receipt-value">{{ number_format($loan->loan_amount, 2) }}</td></tr>
+            <tr><td class="receipt-label">PROCESSING FEE </td><td class="receipt-value">{{ number_format($loan->processing_fee, 2) }}</td></tr>
+            <tr><td class="receipt-label">NET PAYOUT AMOUNT</td><td class="receipt-value"><strong>{{ number_format($loan->payment_cash + $loan->payment_bank + $loan->payment_others, 2) }}</strong></td></tr>
             <tr><td class="receipt-label">SCHEME NAME</td><td class="receipt-value">{{ strtoupper($loan->scheme) }}</td></tr>
             <tr><td class="receipt-label">LOAN TENURE (MONTHS)</td><td class="receipt-value">{{ $loan->duration_months  }}</td></tr>
             <tr><td class="receipt-label">RATE OF INTEREST (PER MONTH)</td><td class="receipt-value">{{ number_format($loan->interest_rate, 2) }}%</td></tr>
-            <tr><td class="receipt-label">INTEREST PAYMENT FREQUENCY</td><td class="receipt-value">MONTHLY</td></tr>
+            <tr><td class="receipt-label">INTEREST PAYMENT FREQUENCY</td><td class="receipt-value">{{ strtoupper($loan->interest_payment_frequency) }}</td></tr>
             <tr><td class="receipt-label">MINIMUM INTEREST DAYS <small>( 1st MONTH )</small></td><td class="receipt-value">{{ $scheme->min_interest_days ?? 30 }} Days</td></tr>
         </table>
     </div>
@@ -85,8 +87,10 @@
        
         <div class="photo-frame">
             <div class="photo-title">Customer Photo</div>
-            @if($loan->customer->customer_photo_path)
-            <img src="{{ public_path('storage/' . $loan->customer->customer_photo_path) }}">
+            @if($loan->customer_photo_path && file_exists(public_path('storage/' . $loan->customer_photo_path)))
+                <img src="{{ public_path('storage/' . $loan->customer_photo_path) }}">
+            @elseif($loan->customer->customer_photo_path && file_exists(public_path('storage/' . $loan->customer->customer_photo_path)))
+                <img src="{{ public_path('storage/' . $loan->customer->customer_photo_path) }}">
             @endif
         </div>
         <div class="photo-frame">
@@ -101,18 +105,20 @@
     <div class="charges-header">SCHEDULED OF CHARGES</div>
     <table class="receipt-table" style="margin-top: -1px;">
         <tr>
-            <td width="25%" class="receipt-label">PROCESSING FEES</td><td width="25%" class="text-center">{{ number_format($loan->processing_fee, 2) }}</td>
-            <td width="25%" class="receipt-label">RENEWAL OLD LOAN NO.</td><td width="25%" class="text-center">-</td>
+            <td width="25%" class="receipt-label">PROCESSING FEES</td><td width="25%" class="text-left">{{ number_format($loan->processing_fee, 2) }}</td>
+            <td width="25%" class="receipt-label">RENEWAL OLD LOAN NO.</td><td width="25%" class="text-left">{{ $loan->renewal_old_loan_number ?? '-' }}</td>
         </tr>
         <tr>
-            <td class="receipt-label">PRE CLOSURE (<3 MONTH)</td><td class="text-center">{{ number_format($scheme->pre_closing_charge_percent ?? 1.00, 2) }}%</td>
-            <td class="receipt-label">PURPOSE OF LOAN</td><td class="text-center">PERSONAL</td>
+            <td class="receipt-label">PRE CLOSURE (<3 MONTH)</td><td class="text-left">{{ number_format($scheme->pre_closing_charge_percent ?? 1.00, 2) }}%</td>
+            <td class="receipt-label">PURPOSE OF LOAN</td><td class="text-left">{{ strtoupper($loan->purpose_of_loan) }}</td>
         </tr>
         <tr>
-            <td class="receipt-label" style="font-size: 6.5pt;">ADDITIONAL INT RATE / RENEWAL</td><td class="text-center" style="font-size: 6.5pt;">0.50% (Per Month)</td>
-            <td class="receipt-label">LOCKING DAYS</td><td class="text-center">30</td>
+            <td class="receipt-label" style="font-size: 6.5pt;">ADDITIONAL INT RATE / RENEWAL</td><td class="text-left" style="font-size: 6.5pt;">0.50% (Per Month)</td>
+            <td class="receipt-label">LOCKING DAYS</td><td class="text-left">{{ $loan->locking_days }}</td>
         </tr>
     </table>
+
+
 
     <div style="font-weight: bold; margin-top:15px; font-size: 8pt;">Jewellery Details :</div>
     <div style="width: 78%;">
@@ -136,21 +142,21 @@
             <table class="receipt-table" style="margin-top: -1px; font-size: 7.5pt;">
                 <tr>
                     <td class="receipt-label" style="font-size: 6.5pt;">ACCOUNT NAME</td>
-                    <td width="50%" style="font-size: 6.5pt;">{{ $loan->customer->kyc_details['customer_name'] ?? '' }}</td>
+                    <td width="50%" style="font-size: 6.5pt;">{{ $loan->branch->bank_account_name ?? '-' }}</td>
                     <td class="receipt-label" style="font-size: 6.5pt;">TYPE</td>
-                    <td style="font-size: 6.5pt;">CURRENT</td>
+                    <td style="font-size: 6.5pt;">{{ $loan->branch->bank_account_type ?? 'CURRENT' }}</td>
                 </tr>
                 <tr>
                     <td class="receipt-label" style="font-size: 6.5pt;">BANK NAME</td>
-                    <td width="50%" style="font-size: 6.5pt;">{{ $loan->customer->kyc_details['bank_name'] ?? '' }}</td>
+                    <td width="50%" style="font-size: 6.5pt;">{{ $loan->branch->bank_name ?? '-' }}</td>
                     <td class="receipt-label" style="font-size: 6.5pt;">BRANCH</td>
-                    <td style="font-size: 6.5pt;">{{ $loan->customer->kyc_details['branch'] ?? '' }}</td>
+                    <td style="font-size: 6.5pt;">{{ $loan->branch->bank_branch_name ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="receipt-label" style="font-size: 6.5pt;">ACCOUNT NO.</td>
-                    <td width="50%" style="font-size: 6.5pt;">{{ $loan->customer->kyc_details['account_no'] ?? '' }}</td>
+                    <td width="50%" style="font-size: 6.5pt;">{{ $loan->branch->bank_account_no ?? '-' }}</td>
                     <td class="receipt-label" style="font-size: 6.5pt;">IFSC</td>
-                    <td style="font-size: 6.5pt;">{{ $loan->customer->kyc_details['ifsc_code'] ?? '' }}</td>
+                    <td style="font-size: 6.5pt;">{{ $loan->branch->bank_ifsc_code ?? '-' }}</td>
                 </tr>
             </table>
         </div>
@@ -208,6 +214,7 @@
             <td>Authorised Signature</td>
             <td>Branch Head Signature</td>
         </tr>
+
     </table>
 </div>
 

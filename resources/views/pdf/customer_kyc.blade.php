@@ -30,7 +30,7 @@
             vertical-align: middle;
         }
         .header-table {
-            border-bottom: 2px solid #000;
+            /* border-bottom: 1px solid #000; */
         }
         .header-table td {
             border: none;
@@ -52,7 +52,7 @@
         }
         .form-title {
             background-color: #fff;
-            border-top: 1px solid #000;
+            /* border-top: 1px solid #000; */
             font-size: 11pt;
             font-weight: bold;
             text-align: center;
@@ -61,7 +61,7 @@
         .photo-cell {
             width: 130px;
             height: 150px;
-            border-left: 1.5px solid #000 !important;
+            /* border-left: 1px solid #000 !important; */
             text-align: center;
             vertical-align: middle;
             font-size: 7pt;
@@ -70,7 +70,7 @@
         .photo-cell img {
             max-width: 120px;
             max-height: 140px;
-        }
+        }1
         .photo-label {
             position: absolute;
             bottom: 2px;
@@ -85,8 +85,8 @@
             font-weight: bold;
             font-size: 10.5pt;
             padding: 2px;
-            border-top: 2px solid #000;
-            border-bottom: 2px solid #000;
+            /* border-top: 1px solid #000; */
+            /* border-bottom: 1px solid #000; */
         }
         .label {
             font-size: 8pt;
@@ -102,7 +102,7 @@
             font-size: 8pt;
             text-align: justify;
             line-height: 1.2;
-            border-top: 2px solid #000;
+            /* border-top: 1px solid #000; */
         }
         .page-break {
             page-break-after: always;
@@ -140,7 +140,7 @@
                     @else
                         &nbsp;
                     @endif
-                    <div class="photo-label">CUSTOMER PHOTO</div>
+                   
                 </td>
             </tr>
         </table>
@@ -192,27 +192,27 @@
             </tr>
             <tr>
                 <td class="label">RESIDENTIAL ADDRESS</td>
-                <td colspan="2" class="value">{{ strtoupper($address->address ?? '-') }}</td>
-                <td style="width: 25%; padding: 0;">
-                    <table style="width: 100%; border: none;">
-                        <tr>
-                            <td style="border: none; width: 40%; font-size: 8pt;">PIN CODE</td>
-                            <td style="border-left: 1px solid #000; border-top:none; border-bottom:none; border-right:none; font-weight: bold;">{{ $customer->pincode ?? '-' }}</td>
-                        </tr>
-                    </table>
-                </td>
+                <td colspan="3" class="value">{{ strtoupper($address->address ?? '-') }}</td>
+                <!--<td style="width: 25%; padding: 0;">-->
+                <!--    <table style="width: 100%; border: none;">-->
+                <!--        <tr>-->
+                <!--            <td style="border: none; width: 40%; font-size: 8pt;">PIN CODE</td>-->
+                <!--            <td style="border-left: 1px solid #000; border-top:none; border-bottom:none; border-right:none; font-weight: bold;">{{ $customer->pincode ?? '-' }}</td>-->
+                <!--        </tr>-->
+                <!--    </table>-->
+                <!--</td>-->
             </tr>
             <tr>
                 <td class="label">PERMANANT ADDRESS</td>
-                <td colspan="2" class="value">{{ strtoupper($permAddress->address ?? '-') }}</td>
-                <td style="width: 25%; padding: 0;">
-                    <table style="width: 100%; border: none;">
-                        <tr>
-                            <td style="border: none; width: 40%; font-size: 8pt;">PIN CODE</td>
-                            <td style="border-left: 1px solid #000; border-top:none; border-bottom:none; border-right:none; font-weight: bold;">{{ $customer->permanent_pincode ?? '-' }}</td>
-                        </tr>
-                    </table>
-                </td>
+                <td colspan="3" class="value">{{ strtoupper($permAddress->address ?? '-') }}</td>
+                <!--<td style="width: 25%; padding: 0;">-->
+                <!--    <table style="width: 100%; border: none;">-->
+                <!--        <tr>-->
+                <!--            <td style="border: none; width: 40%; font-size: 8pt;">PIN CODE</td>-->
+                <!--            <td style="border-left: 1px solid #000; border-top:none; border-bottom:none; border-right:none; font-weight: bold;">{{ $customer->permanent_pincode ?? '-' }}</td>-->
+                <!--        </tr>-->
+                <!--    </table>-->
+                <!--</td>-->
             </tr>
             <tr>
                 <td class="label">MOBILE NO.</td>
@@ -344,9 +344,10 @@
     @if(count($customer->kycDocuments) > 0)
         @foreach($customer->kycDocuments as $doc)
             @php
-            $isImage = false;
+             $isImage = false;
             if($doc->is_current == 1) {
                 $filePath = public_path('storage/' . $doc->file_path);
+                
                 if(file_exists($filePath)) {
                     $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
                     if(in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'])) {

@@ -1,6 +1,12 @@
 @extends('layouts.master')
 
 @section('content')
+<style>
+    .text-warning {
+        color: rgb(199 155 93) !important;
+        opacity: 1;
+    }
+</style>
 <div class="container-fluid py-4">
 
     <!-- Welcome -->
@@ -17,61 +23,20 @@
     <!-- Gold Rate Cards -->
     <div class="row mb-2">
 
-        {{-- 24K --}}
-        <div class="col-md-3">
+        @forelse($goldRates as $caret => $rate)
+        <div class="col-md-2 mb-2 ml-2" >
             <div class="card text-center shadow-sm border-0">
                 <div class="card-body">
-                    <h6 class="text-muted">24 Carat Gold</h6>
-                    @if(!empty($goldRates['24']))
-                    <h4 class="fw-bold text-warning">₹ {{ number_format($goldRates['24']) }}/gm</h4>
-                    @else
-                    <h5 class="fw-bold text-danger">NA</h5>
-                    @endif
+                    <h6 class="text-muted">{{ $caret }} Carat Gold</h6>
+                    <h4 class="fw-bold text-warning">₹ {{ number_format($rate) }}/gm</h4>
                 </div>
             </div>
         </div>
-
-        {{-- 22K --}}
-        <div class="col-md-3">
-            <div class="card text-center shadow-sm border-0">
-                <div class="card-body">
-                    <h6 class="text-muted">22 Carat Gold</h6>
-                    @if(!empty($goldRates['22']))
-                    <h4 class="fw-bold text-warning">₹ {{ number_format($goldRates['22']) }}/gm</h4>
-                    @else
-                    <h5 class="fw-bold text-danger">NA</h5>
-                    @endif
-                </div>
-            </div>
+        @empty
+        <div class="col-12">
+            <div class="alert alert-info">No Gold Rates Available</div>
         </div>
-
-        {{-- 20K --}}
-        <div class="col-md-3">
-            <div class="card text-center shadow-sm border-0">
-                <div class="card-body">
-                    <h6 class="text-muted">20 Carat Gold</h6>
-                    @if(!empty($goldRates['20']))
-                    <h4 class="fw-bold text-warning">₹ {{ number_format($goldRates['20']) }}/gm</h4>
-                    @else
-                    <h5 class="fw-bold text-danger">NA</h5>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        {{-- 18K --}}
-        <div class="col-md-3">
-            <div class="card text-center shadow-sm border-0">
-                <div class="card-body">
-                    <h6 class="text-muted">18 Carat Gold</h6>
-                    @if(!empty($goldRates['18']))
-                    <h4 class="fw-bold text-warning">₹ {{ number_format($goldRates['18']) }}/gm</h4>
-                    @else
-                    <h5 class="fw-bold text-danger">NA</h5>
-                    @endif
-                </div>
-            </div>
-        </div>
+        @endforelse
 
     </div>
 
@@ -107,7 +72,7 @@
                 <div class="card-body d-flex justify-content-between">
                     <div>
                         <h6 class="text-muted">Active Loans</h6>
-                        <h3 class="fw-bold">{{ $counts['active_loans'] ?? 62 }}</h3>
+                        <h3 class="fw-bold">{{ $counts['active_loans'] ?? '0' }}</h3>
                     </div>
                     <i class="fas fa-chart-line fa-2x text-warning"></i>
                 </div>
@@ -119,7 +84,8 @@
                 <div class="card-body d-flex justify-content-between">
                     <div>
                         <h6 class="text-muted">Total Gold (gm)</h6>
-                        <h3 class="fw-bold">{{ $counts['gold_weight'] ?? 0 }}</h3>
+                        <h3 class="fw-bold">{{ $counts['total_gold_weight'] ?? 0 }} </h3>
+                        <!-- <small>(of all disbursed loans)</small> -->
                     </div>
                     <i class="fas fa-balance-scale fa-2x text-warning"></i>
                 </div>
@@ -138,7 +104,17 @@
                 </div>
             </div>
         </div>
-
+        <div class="col-md-3 mt-4 mt-md-0">
+            <div class="alert alert-warning text-black">
+                <div class="card-body d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-black-50">Total Disbursed Gold (gm)</h6>
+                        <h3 class="fw-bold">{{ $counts['gold_weight'] ?? 0 }}</h3>
+                    </div>
+                    <i class="fas fa-balance-scale fa-2x"></i>
+                </div>
+            </div>
+        </div>
         <div class="col-md-3 mt-4 mt-md-0">
             <div class="alert alert-warning text-black">
                 <div class="card-body d-flex justify-content-between">
@@ -150,9 +126,32 @@
                 </div>
             </div>
         </div>
-    </div>
+    <!-- External Loan Stats -->
 
-    <!-- Graph -->
+        <div class="col-md-3 mt-4 mt-md-0">
+            <div class="alert alert-info text-black">
+                <div class="card-body d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-black-50">External Loans</h6>
+                        <h3 class="fw-bold">{{ $counts['external_loans'] ?? 0 }}</h3>
+                    </div>
+                    <i class="fas fa-file-contract fa-2x"></i>
+                </div>
+            </div>
+        </div>
+      
+        <div class="col-md-3 mt-4 mb-4">
+            <div class="alert alert-info text-black">
+                <div class="card-body d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-black-50">Ext. Interest Paid</h6>
+                        <h3 class="fw-bold">₹ {{ $counts['external_interest_collected_fmt'] ?? 0 }}</h3>
+                    </div>
+                    <i class="fas fa-money-bill-wave fa-2x"></i>
+                </div>
+            </div>
+        </div>
+
     <div class="row">
         <div class="col-md-12">
             <div class="card shadow-sm border-0">

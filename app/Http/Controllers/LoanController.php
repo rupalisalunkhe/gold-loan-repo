@@ -59,17 +59,17 @@ class LoanController extends Controller
             ->when($request->end_date, function ($q) use ($request) {
                 $q->whereDate('application_date', '<=', $request->end_date);
             })
+            ->where('status', '!=', 'closed')
             ->latest('application_date');
 
         return DataTables::of($loans)
             ->addIndexColumn()
 
-            // Application No + Loan No + Packet No
-            ->editColumn('application_no', function ($row) {
+            // Loan No + Packet No
+            ->editColumn('loan_no', function ($row) {
                 $packetNo = $row->goldPacket->packet_no ?? '-';
                 return '
-                    <strong>' . $row->application_no . '</strong><br>
-                    <span class="badge bg-info">' . $row->loan_no . '</span><br>
+                    <span class="badge bg-outline-success" style="font-size: 0.7rem;">' . $row->loan_no . '</span><br>
                     <small class="text-muted" style="color: #864d24 !important; font-weight: bold;">Gold Packet No: ' . $packetNo . '</small>
                 ';
             })
@@ -77,7 +77,7 @@ class LoanController extends Controller
             // Dates
             ->editColumn('application_date', function ($row) {
                 return $row->application_date
-                    ? $row->application_date->format('d-m-Y h:i A')
+                    ? $row->application_date->format('d-m-Y')
                     : '-';
             })
             ->editColumn('loan_date', function ($row) {
@@ -87,9 +87,7 @@ class LoanController extends Controller
             })
 
             // Amounts
-            ->editColumn('requested_amount', function ($row) {
-                return '₹' . number_format($row->requested_amount);
-            })
+
             ->editColumn('loan_amount', function ($row) {
                 return $row->loan_amount
                     ? '₹' . number_format($row->loan_amount)
@@ -112,9 +110,14 @@ class LoanController extends Controller
 
             })
 
+            // Gold Gross Weight
+            ->addColumn('gross_weight', function ($row) {
+                return (round($row->goldPacket->gross_weight, 2) ?? 0) . ' g';
+            })
+
             // Gold Net Weight
             ->addColumn('net_weight', function ($row) {
-                return ($row->goldPacket->net_weight ?? 0) . ' g';
+                return (round($row->goldPacket->net_weight, 2) ?? 0) . ' g';
             })
 
             // Branch
@@ -167,11 +170,18 @@ class LoanController extends Controller
                         </a>
                         <a href="' . $branchUrl . '" target="_blank" class="btn btn-sm btn-primary" title="Branch Copy (Full)">
                             <i class="fa fa-building"></i>
-                        </a>
-                        <a href="' . route('admin.loans.interest_payment.create', $row->id) . '" class="btn btn-sm btn-dark" title="Pay Interest">
-                            <i class="fa fa-hand-holding-usd"></i>
                         </a>';
+                        // <a href="' . route('admin.loans.interest_payment.create', $row->id) . '" class="btn btn-sm btn-dark" title="Pay Interest">
+                        //     <i class="fa fa-hand-holding-usd"></i>
+                        // </a>';
                 }
+                // if (in_array($row->status, ['closed'])) {
+                //     $closeUrl = route('admin.loan-closing.print-receipt', $row->id);
+                //     $buttons .= '
+                //         <a href="' . $closeUrl . '" class="btn btn-sm btn-danger" title="Close Receipt" target="_blank">
+                //             <i class="fa fa-file"></i>
+                //         </a>';
+                // }
 
                 $buttons .= '</div>';
 
@@ -180,7 +190,7 @@ class LoanController extends Controller
 
             // IMPORTANT: Allow HTML rendering
             ->rawColumns([
-                'application_no',
+                'loan_no',
                 'customer_details',
                 'status_badge',
                 'action'
@@ -213,7 +223,7 @@ class LoanController extends Controller
 
         $schemes = \App\Models\GoldLoanScheme::where('is_active', 1)->get();
 
-        $schemes = \App\Models\GoldLoanScheme::where('is_active', 1)->get();
+      //  $schemes = \App\Models\GoldLoanScheme::where('is_active', 1)->get();
 
         // Check for Renewal params
         $renewCustomerId = request('renew_customer_id');
@@ -224,7 +234,10 @@ class LoanController extends Controller
             $preSelectedCustomer = $customers->firstWhere('id', $renewCustomerId);
         }
 
-        return view('loans.create', compact('customers', 'goldRates', 'schemes', 'preSelectedCustomer', 'renewOldLoanNo'));
+        // Fetch employees
+        $employees = \App\Models\User::where('role', 'employee')->where('status', 'active')->orderBy('name')->get();
+
+        return view('loans.create', compact('customers', 'goldRates', 'schemes', 'preSelectedCustomer', 'renewOldLoanNo', 'employees'));
     }
 
     public function checkApplicationNo(Request $request)
@@ -234,22 +247,41 @@ class LoanController extends Controller
         return response()->json(['exists' => $exists]);
     }
 
+    public function checkLoanNo(Request $request)
+    {
+        $loanNo = $request->get('loan_no');
+        $exists = Loan::where('loan_no', $loanNo)->exists();
+        return response()->json(['exists' => $exists]);
+    }
+
     // 3. Store New Application
     public function store(Request $request)
     {
+       // dd($request->items);
         $request->validate([
             'customer_id' => 'required|exists:customers,id',
+            'employee_id' => 'required|exists:users,id',
             'application_no' => [
                 'nullable',
                 'string',
                 'max:50',
                 'unique:loans,application_no'
             ],
-            'loan_date' => 'nullable|date',
+            'loan_no' => [
+                'required',
+                'string',
+                'max:50',
+                'unique:loans,loan_no'
+            ],
+            'loan_date' => 'required|date',
             'scheme' => 'required|string|max:255',
             'duration_months' => 'required|integer|min:1|max:36',
             'interest_rate' => 'required|numeric|min:0|max:30',
             'requested_amount' => 'required|numeric|min:100',
+            'interest_payment_frequency' => 'required|string',
+            'purpose_of_loan' => 'required|string|max:255',
+            'borrower_type' => 'required|string|max:50',
+            'locking_days' => 'required|integer|min:0',
             'items' => 'required|array|min:1',
             'items.*.ornament' => 'required|string',
             'items.*.count' => 'required|integer|min:1',
@@ -259,8 +291,11 @@ class LoanController extends Controller
             // 'items.*.impurity' => 'nullable|numeric|min:0',
             'photos' => 'nullable|array',
             'photos.*' => 'image|mimes:jpeg,png,jpg|max:5120',
+            'customer_photo' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'customer_photo_captured' => 'nullable|string',
         ], [
-            'application_no.unique' => 'This Loan Application Number already exists in the system. Please use a different number or leave blank to auto-generate.',
+            'application_no.unique' => 'This Application Number already exists.',
+            'loan_no.unique' => 'This Loan Number already exists.',
         ]);
 
         return DB::transaction(function () use ($request) {
@@ -280,12 +315,12 @@ class LoanController extends Controller
 
                 // Default carat to 22 if not provided (handled in view via hidden input, but safe fallback here)
                 $carat = $item['carat'] ?? 22;
-                $spg = $carat == 24 ? 7600 : ($carat == 22 ? 6600 : 5800);
+                $spg = $carat == 24 ? DB::table('gold_rates')->where('caret', 24)->first()->rate_per_gram : ($carat == 22 ? DB::table('gold_rates')->where('caret', 22)->first()->rate_per_gram : DB::table('gold_rates')->where('caret', 18)->first()->rate_per_gram);
 
                 $item['net_weight'] = $net;
                 $item['spg'] = $spg;
                 $item['valuation'] = $net * $spg;
-                $item['carat'] = $carat; // Ensure carat is set
+                //$item['carat'] = $carat; // Ensure carat is set
 
                 $totalGross += $gross;
                 $totalNet += $net;
@@ -344,9 +379,28 @@ class LoanController extends Controller
                 } while (Loan::where('application_no', $appNo)->exists());
             }
 
+            // Handle Customer Photo
+            $customerPhotoPath = null;
+            if ($request->hasFile('customer_photo')) {
+                $customerPhotoPath = $request->file('customer_photo')->store('loan_customer_photos', 'public');
+            } elseif ($request->filled('customer_photo_captured')) {
+                // Decode base64
+                $imageData = $request->customer_photo_captured;
+                $imageData = preg_replace('#^data:image/\w+;base64,#i', '', $imageData);
+                $imageData = str_replace(' ', '+', $imageData);
+                $imageBinary = base64_decode($imageData);
+                
+                if($imageBinary) {
+                    $fileName = 'loan_cust_' . time() . '_' . uniqid() . '.png';
+                    $customerPhotoPath = 'loan_customer_photos/' . $fileName;
+                    Storage::disk('public')->put($customerPhotoPath, $imageBinary);
+                }
+            }
+
             // Create Loan Record
             $loan = Loan::create([
                 'application_no' => $appNo,
+                'loan_no' => $request->loan_no, // Manual Entry If Any
                 'loan_date' => $request->loan_date,
                 'gold_packet_id' => $packet->id,
                 'customer_id' => $customer->id,
@@ -356,8 +410,14 @@ class LoanController extends Controller
                 'scheme' => $request->scheme,
                 'duration_months' => $request->duration_months,
                 'interest_rate' => $request->interest_rate,
-                'status' => $request->action === 'submit' ? 'pending_approval' : 'draft',
-                'application_date' => now(),
+                'interest_payment_frequency' => $request->interest_payment_frequency,
+                'purpose_of_loan' => $request->purpose_of_loan,
+                'borrower_type' => $request->borrower_type,
+                'locking_days' => $request->locking_days,
+                'application_date' =>  $request->loan_date, //now(),
+                'customer_photo_path' => $customerPhotoPath,
+                'employee_id' => $request->employee_id,
+                'renewal_old_loan_number' => $request->renewal_old_loan_number,
             ]);
 
             $message = $request->action === 'submit'
@@ -433,26 +493,38 @@ class LoanController extends Controller
             ->toArray();
 
         $schemes = \App\Models\GoldLoanScheme::where('is_active', 1)->get();
+        $employees = \App\Models\User::where('role', 'employee')->where('status', 'active')->orderBy('name')->get();
 
-        return view('loans.edit', compact('loan', 'customers', 'items', 'goldRates', 'schemes'));
+        return view('loans.edit', compact('loan', 'customers', 'items', 'goldRates', 'schemes', 'employees'));
     }
 
     // 6. Update (similar to store, but update existing packet)
-   public function update(Request $request, Loan $loan)
+    public function update(Request $request, Loan $loan)
     {
         $request->validate([
             'customer_id' => 'required|exists:customers,id',
+            'employee_id' => 'required|exists:users,id',
             'application_no' => [
                 'nullable',
                 'string',
                 'max:50',
                 'unique:loans,application_no,' . $loan->id
             ],
-            'loan_date' => 'nullable|date',
+            'loan_no' => [
+                'required',
+                'string',
+                'max:50',
+                'unique:loans,loan_no,' . $loan->id
+            ],
+            'loan_date' => 'required|date',
             'scheme' => 'required|string|max:255',
             'duration_months' => 'required|integer|min:1|max:36',
             'interest_rate' => 'required|numeric|min:0|max:30',
             'requested_amount' => 'required|numeric|min:100',
+            'interest_payment_frequency' => 'required|string',
+            'purpose_of_loan' => 'required|string|max:255',
+            'borrower_type' => 'required|string|max:50',
+            'locking_days' => 'required|integer|min:0',
             'items' => 'required|array|min:1',
             'items.*.ornament' => 'required|string',
             'items.*.count' => 'required|integer|min:1',
@@ -462,8 +534,13 @@ class LoanController extends Controller
             // 'items.*.impurity' => 'nullable|numeric|min:0',
             'photos' => 'nullable|array',
             'photos.*' => 'image|mimes:jpeg,png,jpg|max:5120',
+            'customer_photo' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'customer_photo_captured' => 'nullable|string',
         ], [
-            'application_no.unique' => 'This Loan Application Number already exists in the system.',
+            'customer_photo_captured' => 'nullable|string',
+        ], [
+            'application_no.unique' => 'This Application Number already exists.',
+            'loan_no.unique' => 'This Loan Number already exists.',
         ]);
 
         return DB::transaction(function () use ($request, $loan) {
@@ -533,23 +610,47 @@ class LoanController extends Controller
             if (!empty($request->application_no)) {
                 $appNo = trim($request->application_no);
             } else {
-                $appNo = $loan->application_no; // keep existing
             }
+
+             // Handle Customer Photo Update
+             $customerPhotoPath = $loan->customer_photo_path; 
+             if ($request->hasFile('customer_photo')) {
+                 $customerPhotoPath = $request->file('customer_photo')->store('loan_customer_photos', 'public');
+             } elseif ($request->filled('customer_photo_captured')) {
+                 $imageData = $request->customer_photo_captured;
+                 $imageData = preg_replace('#^data:image/\w+;base64,#i', '', $imageData);
+                 $imageData = str_replace(' ', '+', $imageData);
+                 $imageBinary = base64_decode($imageData);
+                 
+                 if($imageBinary) {
+                     $fileName = 'loan_cust_' . time() . '_' . uniqid() . '.png';
+                     $customerPhotoPath = 'loan_customer_photos/' . $fileName;
+                     Storage::disk('public')->put($customerPhotoPath, $imageBinary);
+                 }
+             }
 
             /** ---------------------------
              * Update Loan
              * --------------------------- */
             $loan->update([
                 'application_no' => $appNo,
+                'loan_no' => $request->loan_no,
                 'loan_date' => $request->loan_date,
                 'customer_id' => $customer->id,
                 'requested_amount' => $request->requested_amount,
                 'scheme' => $request->scheme,
                 'duration_months' => $request->duration_months,
                 'interest_rate' => $request->interest_rate,
+                'interest_payment_frequency' => $request->interest_payment_frequency,
+                'purpose_of_loan' => $request->purpose_of_loan,
+                'borrower_type' => $request->borrower_type,
+                'locking_days' => $request->locking_days,
                 'status' => $request->action === 'submit'
                     ? 'pending_approval'
                     : 'draft',
+                'customer_photo_path' => $customerPhotoPath,
+                'employee_id' => $request->employee_id,
+                'renewal_old_loan_number' => $request->renewal_old_loan_number,
             ]);
 
             $message = $request->action === 'submit'
@@ -617,8 +718,12 @@ class LoanController extends Controller
         }
 
         return DB::transaction(function () use ($loan) {
-            // Generate Loan No
-            $loanNo = 'LNRB' . now()->format('Ymd') . str_pad(Loan::whereNotNull('loan_no')->count() + 1, 4, '0', STR_PAD_LEFT);
+            
+            // Generate Loan No only if not already set (e.g. manually entered)
+            $loanNo = $loan->loan_no;
+            if (!$loanNo) {
+                $loanNo = 'LNRB' . now()->format('Ymd') . str_pad(Loan::whereNotNull('loan_no')->count() + 1, 4, '0', STR_PAD_LEFT);
+            }
 
             // Generate PDFs
             $receiptPath = $this->generateReceiptPdf($loan);
@@ -641,131 +746,144 @@ class LoanController extends Controller
     // 11. Complete Step 2 (Sanction & Payment)
     public function completeStep2(Request $request, Loan $loan)
     {
+       
         $request->validate([
-            'loan_amount' => 'required|numeric|min:0', // Sanction Amount
+            'loan_amount' => 'required|numeric|min:0',
+
             'items' => 'required|array|min:1',
             'items.*.ornament' => 'required|string',
             'items.*.count' => 'required|integer|min:1',
             'items.*.gross_weight' => 'required|numeric|min:0.001',
             'items.*.stone_deduction' => 'nullable|numeric|min:0',
-            'items.*.impurity' => 'nullable|numeric|min:0', 
+            'items.*.impurity' => 'nullable|numeric|min:0',
             'items.*.carat' => 'required',
-            
-            'payment_cash' => 'nullable|numeric|min:0',
-            'payment_bank' => 'nullable|numeric|min:0',
+
+            'payment_cash' => 'nullable|numeric|min:0|required_without:payment_bank',
+            'payment_bank' => 'nullable|numeric|min:0|required_without:payment_cash',
             'payment_others' => 'nullable|numeric|min:0',
+
             'processing_fee' => 'nullable|numeric|min:0',
+            'pf_payment_status' => 'required|in:0,1',
+
             'payment_bank_name' => 'nullable|required_if:payment_bank,gt:0|string',
             'payment_transaction_ref' => 'nullable|string',
         ]);
+
+        $sanctionAmount = (float) $request->loan_amount;
+        $cash = (float) ($request->payment_cash ?? 0);
+        $bank = (float) ($request->payment_bank ?? 0);
+        $others = (float) ($request->payment_others ?? 0);
+
+        $totalDisbursement = $cash + $bank + $others;
+
+        if ($sanctionAmount != $totalDisbursement) {
+            return back()
+                ->withErrors([
+                    'loan_amount' => 'Sanction amount must be equal to total disbursement (Cash + Bank + Others).'
+                ])
+                ->withInput();
+        }
 
         if ($loan->status !== 'pending_approval' && $loan->status !== 'draft') {
             return back()->with('error', 'Loan must be in draft or pending approval state to complete Step 2.');
         }
 
         return DB::transaction(function () use ($request, $loan) {
-            
-            // 1. Update Gold Packet
+
             $items = $request->items;
             $totalGross = 0;
             $totalNet = 0;
             $totalValuation = 0;
 
             foreach ($items as &$item) {
-                // Ensure defaults
-                $gross = (float)$item['gross_weight'];
-                $stone = (float)($item['stone_deduction'] ?? 0);
-                $impurity = (float)($item['impurity'] ?? 0);
+
+                $gross = (float) $item['gross_weight'];
+                $stone = (float) ($item['stone_deduction'] ?? 0);
+                $impurity = (float) ($item['impurity'] ?? 0);
+
                 $net = $gross - $stone - $impurity;
 
-                $carat = $item['carat'] ?? 22; 
-                 // Simple lookup if not passed, but ideally passed from view. 
-                 // If viewed passed valuation directly, use it? No, safer to recalculate if rate is critical.
-                 // For now, trust the view's hidden inputs or recalculate if Rate is standard.
-                 // Let's rely on what create does:
-                $spg = $carat == 24 ? 7600 : ($carat == 22 ? 6600 : 5800); // Fallback if rate logic complexity is high
-                
-                // Better: Use the request provided valuation if we trust the frontend JS, 
-                // OR re-fetch rates. Since we passed rates to view, let's trust the calc there OR re-do it.
-                // Re-doing matches store() logic.
-                
-                // Fix: Fetch rate from DB to be safe? 
-                // Efficiency: Just use simple logic or what was passed. 
-                // Let's use the explicit 'spg' and 'valuation' if passed, effectively "What you see is what you get" 
-                // IF we trust the admin user.
-                
-                // Let's recalculate net
                 $item['net_weight'] = $net;
-                
-                // If spg/valuation not in request, calculate.
-                if(!isset($item['valuation'])) {
-                     $item['spg'] = $spg;
-                     $item['valuation'] = $net * $spg;
+
+                $carat = $item['carat'] ?? 22;
+
+                $spg = $carat == 24 ? 7600 : ($carat == 22 ? 6600 : 5800);
+
+                if (!isset($item['valuation'])) {
+                    $item['spg'] = $spg;
+                    $item['valuation'] = $net * $spg;
                 }
-                
+
                 $totalGross += $gross;
                 $totalNet += $net;
-                $totalValuation += (float)$item['valuation'];
+                $totalValuation += (float) $item['valuation'];
             }
-            
-            $loan->goldPacket->update([
-                 'gross_weight' => $totalGross,
-                 'net_weight' => $totalNet,
-                 'no_of_items' => count($items),
-                 'description' => json_encode($items),
-                 'valuation_amount' => $totalValuation,
-            ]);
 
-            // Validation: Check if total valuation is less than requested amount
+            $loan->goldPacket->update([
+                'gross_weight' => $totalGross,
+                'net_weight' => $totalNet,
+                'no_of_items' => count($items),
+                'description' => json_encode($items),
+                'valuation_amount' => $totalValuation,
+            ]);
             if ($totalValuation < $loan->requested_amount) {
                 return back()
-                    ->withErrors(['loan_amount' => 'Cannot sanction loan. Total gold valuation (₹' . number_format($totalValuation, 2) . ') is less than the requested amount (₹' . number_format($loan->requested_amount, 2) . '). Please adjust the gold items or reduce the requested amount.'])
+                    ->withErrors([
+                        'loan_amount' => 'Cannot sanction loan. Total gold valuation (₹' .
+                            number_format($totalValuation, 2) .
+                            ') is less than the requested amount (₹' .
+                            number_format($loan->requested_amount, 2) .
+                            ').'
+                    ])
                     ->withInput();
             }
 
-            // 2. Generate Loan No if not exists
             if (!$loan->loan_no) {
-                $loanNo = 'LNRB' . now()->format('Ymd') . str_pad(Loan::whereNotNull('loan_no')->count() + 1, 4, '0', STR_PAD_LEFT);
+
+                $loanNo = 'LNRB' . now()->format('Ymd') .
+                    str_pad(
+                        Loan::whereNotNull('loan_no')->count() + 1,
+                        4,
+                        '0',
+                        STR_PAD_LEFT
+                    );
+
                 $loan->loan_no = $loanNo;
             }
 
-            // 3. Update Loan details
             $loan->update([
                 'loan_amount' => $request->loan_amount,
+
                 'payment_cash' => $request->payment_cash ?? 0,
                 'payment_bank' => $request->payment_bank ?? 0,
                 'payment_others' => $request->payment_others ?? 0,
+
                 'processing_fee' => $request->processing_fee ?? 0,
+                'pf_payment_status' => $request->pf_payment_status,
+
                 'payment_bank_name' => $request->payment_bank_name,
                 'payment_transaction_ref' => $request->payment_transaction_ref,
+
                 'status' => 'disbursed',
+
                 'branch_signatory_name' => Auth::user()->name,
-                'loan_date' => now(),
-                'approved_by_user_id' => Auth::id(), // Auto-approve
+                'approved_by_user_id' => Auth::id(),
             ]);
 
-            // 4. Generate PDFs (Promissory only if needed, Receipt is dynamic now)
-        // $receiptPath = $this->generateReceiptPdf($loan); // Removed as per request
-        //$promissoryPath = $this->generatePromissoryPdf($loan);
+            return back()
+                ->with('success', 'Loan sanctioned and disbursed successfully! Receipt is ready.')
+                ->with('print_receipt', true);
+        });
+    }
 
-        /* $loan->update([
-            'receipt_pdf_path' => $receiptPath,
-        ]); */
-
-        return back()
-            ->with('success', 'Loan sanctioned and disbursed successfully! Receipt is ready.')
-            ->with('print_receipt', true); // Flag to open receipt in new tab
-    });
-}
-
-// PDF Generators
+    
     // PDF Generators
     public function printReceipt(Loan $loan, Request $request)
     {
         $type = $request->query('type', 'borrower');
         $loan->load(['customer', 'goldPacket', 'branch']);
         $items = json_decode($loan->goldPacket->description, true) ?? [];
-        
+       // dd($loan);
         $scheme = \App\Models\GoldLoanScheme::where('scheme_name', $loan->scheme)
             ->with('interestSlabs')
             ->first();
@@ -783,23 +901,5 @@ class LoanController extends Controller
         return $pdf->stream('receipt_' . $loan->loan_no . '.pdf');
     }
 
-    // private function generateReceiptPdf(Loan $loan)
-    // {
-    //     // Deprecated / unused for storage but kept if needed for other logic
-    //     // Or just remove it. Let's keep it commented or minimal if not used.
-    //     return null; 
-    // }    
-
-    // private function generatePromissoryPdf(Loan $loan)
-    // {
-    //     $loan->load(['customer', 'goldPacket']);
-    //     $items = json_decode($loan->goldPacket->description, true) ?? [];
-
-    //     $pdf = Pdf::loadView('pdf.promissory', compact('loan', 'items'));
-    //     $filename = 'promissory_' . $loan->application_no . '.pdf';
-    //     $path = 'promissory/' . $filename;
-    //     Storage::disk('public')->put($path, $pdf->output());
-
-    //     return $path;
-    // }
+    
 }

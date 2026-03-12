@@ -31,13 +31,25 @@ class Loan extends Model
         'payment_transaction_ref',
         'payment_others',
         'processing_fee',
-        'sanction_letter_path'
+        'pf_payment_status',
+        'sanction_letter_path',
+        'interest_payment_frequency',
+        'purpose_of_loan',
+        'borrower_type',
+        'locking_days',
+        'renewal_old_loan_number',
+        'customer_photo_path',
+        'employee_id',
+        'closed_date',
+        'closed_at',
     ];
 
     // THIS IS THE FIX
     protected $casts = [
         'application_date' => 'datetime',
         'loan_date'        => 'date',     // or 'datetime' if you store time too
+        'closed_date'      => 'date',
+        'closed_at'        => 'datetime',
         'created_at'       => 'datetime',
         'updated_at'       => 'datetime',
     ];
@@ -71,6 +83,11 @@ class Loan extends Model
     public function interestPayments()
     {
         return $this->hasMany(InterestPayment::class);
+    }
+
+    public function employee()
+    {
+        return $this->belongsTo(User::class, 'employee_id');
     }
     public function totalDaysPaid()
     {

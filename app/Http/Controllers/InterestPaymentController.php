@@ -13,11 +13,9 @@ class InterestPaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $loans = Loan::with('customer')
-            ->where('status', 'disbursed')
-            ->get();
-            
         $customers = \App\Models\Customer::orderBy('name')->get();
+        // Disbursed loans for filter only
+        $loans = Loan::where('status', 'disbursed')->get();
             
         $query = InterestPayment::with(['loan.customer', 'loan.interestPayments'])->latest();
 
@@ -41,7 +39,16 @@ class InterestPaymentController extends Controller
 
         $recentPayments = $query->paginate(20)->withQueryString();
             
-        return view('loans.interest_payment.index', compact('loans', 'recentPayments', 'customers'));
+        return view('loans.interest_payment.index', compact('recentPayments', 'customers', 'loans'));
+    }
+
+    public function selectLoan()
+    {
+        $loans = Loan::with('customer')
+            ->where('status', 'disbursed')
+            ->get();
+            
+        return view('loans.interest_payment.select', compact('loans'));
     }
 
     public function create(Loan $loan)
@@ -57,7 +64,8 @@ class InterestPaymentController extends Controller
 
         $startDate = Carbon::parse($loan->loan_date)->startOfDay();
 
-        $today = now()->startOfDay();
+        $paymentDateStr = request('payment_date', now()->format('Y-m-d'));
+        $today = Carbon::parse($paymentDateStr)->startOfDay();
 
         /* ---------------------------------
         | 2. Total Days Since Start
@@ -165,7 +173,8 @@ class InterestPaymentController extends Controller
             'baseInterest',
             'penaltyDays',
             'penaltyAmount',
-            'estimatedInterest'
+            'estimatedInterest',
+            'paymentDateStr'
         ));
     }
 
@@ -174,10 +183,11 @@ class InterestPaymentController extends Controller
     {
         $request->validate([
             'payment_date' => 'required|date',
-            'payment_mode' => 'required|string',
+            'payment_mode' => 'nullable|string',
             'interest_amount' => 'required|numeric|min:0',
             'pre_closing_amount' => 'nullable|numeric|min:0',
             'principal_paid_amount' => 'nullable|numeric|min:0',
+            'renewal_amount' => 'nullable|numeric|min:0',
             'waiver_amount' => 'nullable|numeric|min:0',
             'total_amount_paid' => 'required|numeric|min:0',
             'net_amount_paid' => 'required|numeric|min:0',
@@ -188,6 +198,9 @@ class InterestPaymentController extends Controller
             'total_days_due' => 'required|integer|min:0',
             'remarks' => 'nullable|string',
             'attachment' => 'nullable|file|max:5120',
+            'payment_cash' => 'nullable|numeric|min:0',
+            'payment_bank' => 'nullable|numeric|min:0',
+            'payment_others' => 'nullable|numeric|min:0',
         ]);
 
         return DB::transaction(function () use ($request, $loan) {
@@ -200,15 +213,33 @@ class InterestPaymentController extends Controller
                 $attachmentPath = $request->file('attachment')->store('interest_attachments', 'public');
             }
 
+            $remainingPrincipal = $loan->loan_amount - ($request->principal_paid_amount ?? 0);
+            $transactionType = ($request->pre_closing_amount > 0 || $remainingPrincipal <= 0) ? 'closing' : 'interest';
+
+            $paymentMode = $request->payment_mode;
+            if (!$paymentMode) {
+                if (($request->payment_cash > 0) && ($request->payment_bank > 0)) {
+                    $paymentMode = 'Split';
+                } elseif ($request->payment_bank > 0) {
+                    $paymentMode = 'Bank';
+                } elseif ($request->payment_others > 0) {
+                    $paymentMode = 'Other';
+                } else {
+                    $paymentMode = 'Cash';
+                }
+            }
+
             $payment = InterestPayment::create([
                 'loan_id' => $loan->id,
+                'transaction_type' => $transactionType,
                 'receipt_no' => $receiptNo,
                 'payment_date' => $request->payment_date,
-                'payment_mode' => $request->payment_mode,
+                'payment_mode' => $paymentMode,
                 'interest_amount' => $request->interest_amount,
                 'penalty_amount' => $request->penalty_amount ?? 0,
                 'pre_closing_amount' => $request->pre_closing_amount ?? 0,
                 'principal_paid_amount' => $request->principal_paid_amount ?? 0,
+                'renewal_amount' => $request->renewal_amount ?? 0,
                 'waiver_amount' => $request->waiver_amount ?? 0,
                 'total_amount_paid' => $request->total_amount_paid,
                 'net_amount_paid' => $request->net_amount_paid,
@@ -217,10 +248,13 @@ class InterestPaymentController extends Controller
                 'transaction_ref' => $request->transaction_ref,
                 'days_paid' => $request->days_paid,
                 'total_days_due' => $request->total_days_due,
-                'remaining_principal' => $loan->loan_amount - ($request->principal_paid_amount ?? 0),
+                'remaining_principal' => $remainingPrincipal,
                 'remarks' => $request->remarks,
                 'created_by_user_id' => Auth::id(),
                 'attachment' => $attachmentPath,
+                'payment_cash' => $request->payment_cash ?? 0,
+                'payment_bank' => $request->payment_bank ?? 0,
+                'payment_others' => $request->payment_others ?? 0,
             ]);
 
             // Update Loan table principal if paid
@@ -232,6 +266,7 @@ class InterestPaymentController extends Controller
             if ($loan->loan_amount <= 0) {
                 $loan->update([
                     'status' => 'closed',
+                    'closed_date' => $request->payment_date,
                     'closed_at' => now(), // Ensure you have this column or just rely on updated_at
                 ]);
                 
@@ -239,7 +274,7 @@ class InterestPaymentController extends Controller
                 $loan->goldPacket->update(['status' => 'released']);
             }
 
-            return redirect()->route('admin.loans.show', $loan->id)
+            return redirect()->route('admin.loans.interest_payment.index')
                 ->with('success', 'Payment recorded successfully. Receipt No: ' . $receiptNo);
         });
     }
@@ -252,7 +287,7 @@ class InterestPaymentController extends Controller
         // Or if it was a "closing" payment. 
         // We can infer it if remaining_principal on the payment record is 0 (assuming full closure).
         
-        if ($payment->remaining_principal <= 0 && $payment->principal_paid_amount > 0) {
+        if ($payment->transaction_type === 'closing') {
              // Load Closing Receipt
              // Get Gold Items for the receipt
              $items = json_decode($payment->loan->goldPacket->description, true) ?? [];

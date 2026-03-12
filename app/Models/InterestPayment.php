@@ -11,12 +11,17 @@ class InterestPayment extends Model
 
     protected $fillable = [
         'loan_id',
+        'transaction_type',
         'receipt_no',
         'payment_date',
         'payment_mode',
+        'payment_cash',
+        'payment_bank',
+        'payment_others',
         'interest_amount',
         'pre_closing_amount',
         'principal_paid_amount',
+        'renewal_amount',
         'waiver_amount',
         'total_amount_paid',
         'net_amount_paid',
@@ -29,6 +34,8 @@ class InterestPayment extends Model
         'remarks',
         'created_by_user_id',
         'attachment',
+        'customer_photo_at_closing',
+        'gold_photo_at_closing',
     ];
 
     protected $casts = [
@@ -36,6 +43,7 @@ class InterestPayment extends Model
         'interest_amount' => 'decimal:2',
         'pre_closing_amount' => 'decimal:2',
         'principal_paid_amount' => 'decimal:2',
+        'renewal_amount' => 'decimal:2',
         'waiver_amount' => 'decimal:2',
         'total_amount_paid' => 'decimal:2',
         'net_amount_paid' => 'decimal:2',

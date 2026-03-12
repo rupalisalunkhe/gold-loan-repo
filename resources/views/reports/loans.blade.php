@@ -25,7 +25,7 @@
                                 <option value="">All Customers</option>
                                 @foreach($customers as $customer)
                                     <option value="{{ $customer->id }}" {{ request('customer_id') == $customer->id ? 'selected' : '' }}>
-                                        {{ $customer->name }} ({{ $customer->customer_id }})
+                                        {{ $customer->name }} ({{ $customer->kyc_id }})
                                     </option>
                                 @endforeach
                             </select>
@@ -60,7 +60,7 @@
                     <div class="col-md-2 d-flex align-items-end">
                         <div class="form-group mb-0 w-100">
                             <button type="submit" class="btn btn-primary btn-block mb-2"><i class="fa fa-filter"></i> Filter</button>
-                            <button type="submit" name="export" value="1" class="btn btn-success btn-block"><i class="fa fa-file-excel"></i> Export CSV</button>
+                            <button type="submit" name="export" value="1" class="btn btn-success btn-block"><i class="fa fa-file-excel"></i> Export Excel</button>
                         </div>
                     </div>
                 </div>
@@ -72,46 +72,72 @@
     <div class="card shadow mb-4">
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered table-striped" id="reportTable" style="font-size: 0.9rem;">
+                <table class="table table-bordered table-striped" id="reportTable" style="font-size: 0.75rem;">
                     <thead>
                         <tr>
-                            <th>No</th>
-                            <th>App No</th>
-                            <th>Loan No</th>
-                            <th>Packet No</th>
-                            <th>Customer</th>
+                            <th>SR NO</th>
+                            <th>LOAN DATE</th>
+                            <th>CUSTOMER NAME</th>
+                            <th>LOAN NO</th>
                             <th>KYC ID</th>
-                            <th>Mobile</th>
-                            <th>Aadhaar</th>
-                            <th>PAN</th>
-                            <th>Amount</th>
-                            <th>Scheme</th>
-                            <th>Rate</th>
-                            <th>Date</th>
-                            <th>Status</th>
+                            <th>SALES PERSON</th>
+                            <th>BRANCH NAME</th>
+                            <th>GROSS WEIGHT</th>
+                            <th>STONE WEIGHT</th>
+                            <th>IMPURITY DEDUCTION</th>
+                            <th>NET WEIGHT</th>
+                            <th>NO OF ITEMS</th>
+                            <th>ROI</th>
+                            <th>LOAN AMT</th>
+                            <th>PF/ OTHERS</th>
+                            <th>NET LOAN AMT</th>
+                            <th>CASH</th>
+                            <th>BANK</th>
+                            <th>OTHERS</th>
+                            <th>REMARK</th>
+                            <th>CLOSING</th>
+                            <th>LOAN</th>
+                            <th>BALANCE</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($loans as $index => $loan)
+                        @php
+                            $items = json_decode($loan->goldPacket->description ?? '[]', true) ?? [];
+                            $stoneWeight = collect($items)->sum(fn($i) => (float)($i['stone_deduction'] ?? 0));
+                            $impurityDeduction = collect($items)->sum(fn($i) => (float)($i['impurity'] ?? 0));
+                            
+                            $closingAmount = $loan->status === 'closed' ? $loan->loan_amount : 0;
+                            $balanceAmount = $loan->status === 'closed' ? 0 : $loan->loan_amount;
+                        @endphp
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td>{{ $loan->application_no }}</td>
-                            <td>{{ $loan->loan_no }}</td>
-                            <td>{{ $loan->goldPacket->packet_no ?? '-' }}</td>
-                            <td>{{ $loan->customer->name ?? '-' }}</td>
-                            <td>{{ $loan->customer->kyc_id ?? $loan->customer->customer_id ?? '-' }}</td>
-                            <td>{{ $loan->customer->mobile_number ?? '-' }}</td>
-                            <td>{{ $loan->customer->aadhaar_number ?? '-' }}</td>
-                            <td>{{ $loan->customer->pan_number ?? '-' }}</td>
-                            <td>₹{{ number_format($loan->loan_amount, 2) }}</td>
-                            <td>{{ $loan->scheme }}</td>
-                            <td>{{ $loan->interest_rate }}%</td>
                             <td>{{ $loan->loan_date ? $loan->loan_date->format('d-m-Y') : '-' }}</td>
-                            <td>{{ ucfirst($loan->status) }}</td>
+                            <td>{{ $loan->customer->name ?? '-' }}</td>
+                            <td>{{ $loan->loan_no }}</td>
+                            <td>{{ $loan->customer->kyc_id ?? $loan->customer->customer_id ?? '-' }}</td>
+                            <td>{{ $loan->employee->name ?? '-' }}</td>
+                            <td>{{ $loan->branch->name ?? '-' }}</td>
+                            <td>{{ number_format($loan->goldPacket->gross_weight ?? 0, 3) }}g</td>
+                            <td>{{ number_format($stoneWeight, 3) }}g</td>
+                            <td>{{ number_format($impurityDeduction, 3) }}g</td>
+                            <td>{{ number_format($loan->goldPacket->net_weight ?? 0, 3) }}g</td>
+                            <td>{{ $loan->goldPacket->no_of_items ?? 0 }}</td>
+                            <td>{{ $loan->interest_rate }}%</td>
+                            <td>₹{{ number_format($loan->loan_amount, 2) }}</td>
+                            <td>₹{{ number_format($loan->processing_fee, 2) }}</td>
+                            <td>₹{{ number_format($loan->loan_amount, 2) }}</td>
+                            <td>₹{{ number_format($loan->payment_cash, 2) }}</td>
+                            <td>₹{{ number_format($loan->payment_bank, 2) }}</td>
+                            <td>₹{{ number_format($loan->payment_others, 2) }}</td>
+                            <td><small>{{ $loan->status === 'rejected' ? $loan->rejection_reason : ($loan->purpose_of_loan ?? ucfirst($loan->status)) }}</small></td>
+                            <td>₹{{ number_format($closingAmount, 2) }}</td>
+                            <td>₹{{ number_format($loan->loan_amount, 2) }}</td>
+                            <td>₹{{ number_format($balanceAmount, 2) }}</td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="14" class="text-center">No records found.</td>
+                            <td colspan="23" class="text-center">No records found.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -127,12 +153,13 @@
     $(document).ready(function() {
         $('#reportTable').DataTable({
             "paging": true,
-            "lengthChange": false,
+            "lengthChange": true,
             "searching": true,
             "ordering": true,
             "info": true,
             "autoWidth": false,
-            "pageLength": 25
+            "pageLength": 25,
+            "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]]
         });
     });
 </script>

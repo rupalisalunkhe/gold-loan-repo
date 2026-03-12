@@ -6,7 +6,7 @@
     <title>Trusted Gold Key Finance - Login</title>
     <link rel="icon" href="{{ asset('images/favicon1.png') }}" type="image/x-icon">
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ config('app.url') }}/images/favicon1.png">
+    <link rel="icon" type="image/png" href="{{ config('app.url') }}public/images/favicon1.png">
 
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -43,7 +43,7 @@
                     rgba(0, 0, 0, 0.45),
                     rgba(0, 0, 0, 0.65)
                 ),
-                url("{{ config('app.url') }}images/login_page_bg.png")
+                url("{{ config('app.url') }}public/images/login_page_bg.png")
                 no-repeat center center;
 
             background-size: cover;
@@ -60,13 +60,13 @@
             background: #ffffff;
             border-radius: 20px;
             padding: 30px 35px;
-            width: 420px;
+            width: 400px;
             box-shadow: 0 25px 45px rgba(0, 0, 0, 0.35);
         }
 
         .logo {
-            width: 75px;
-            height: 75px;
+            width: 70px;
+            height: 70px;
             background: #b2792b;
             border-radius: 50%;
             display: flex;
@@ -91,14 +91,14 @@
 
         .form-label {
             color: #654321;
-            font-weight: 500;
+            font-weight: 400;
         }
 
         .form-control {
             background: #f8f8f8;
             border: 1px solid #ddd;
             border-radius: 12px;
-            height: 50px;
+            height: 40px;
             padding: 0 18px;
             font-size: 16px;
         }
@@ -143,7 +143,7 @@
 
         .logo-img img {
             max-width: 195px;          /* control logo size */
-            height: auto;
+            height: 70px;
             object-fit: contain;
         }
 
@@ -157,17 +157,17 @@
     <div class="login-container">
 
         <div class="logo-img">
-            <img src="{{ config('app.url') }}images/logo1.png"  >
+            <img src="{{ config('app.url') }}public/images/logo1.png"  >
         </div>
         <form method="POST" action="{{ route('login') }}">
             @csrf
 
-            <div class="mb-4">
+            <div class="mb-2">
                 <label class="form-label">Username / Email</label>
                 <input type="email" name="email" class="form-control" required autofocus>
             </div>
 
-            <div class="mb-4">
+            <div class="mb-2">
                 <label class="form-label">Password</label>
                 <input type="password" name="password" class="form-control" required>
             </div>

@@ -1,7 +1,7 @@
 <!-- Favicon -->
 <!-- <link rel="icon" href="{{ asset('images/favicon1.png') }}" type="image/x-icon"> -->
 <!-- Choices JS -->
-<script src="{{ asset('assets/libs/choices.js/public/assets/scripts/choices.min.js') }}"></script>
+<script src="{{ asset('/assets/scripts/choices.min.js') }}"></script>
 <!-- Main Theme Js -->
 <script src="{{ asset('assets/js/main.js') }}"></script>
 <!-- Bootstrap Css -->
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="{{ asset('assets/libs/flatpickr/flatpickr.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/libs/@simonwep/pickr/themes/nano.min.css') }}">
 <!-- Choices Css -->
-<link rel="stylesheet" href="{{ asset('assets/libs/choices.js/public/assets/styles/choices.min.css') }}">
+<link rel="stylesheet" href="{{ asset('styles/choices.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/libs/jsvectormap/css/jsvectormap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/libs/swiper/swiper-bundle.min.css') }}">
 <!-- FlatPickr CSS -->

@@ -30,21 +30,25 @@ class CustomerController extends Controller
         $customers = Customer::with('branch')->select([
             'id',
             'kyc_id',
+            'kyc_date',
             'name',
             'mobile_number',
             'aadhaar_number',
             'pan_number',
             'branch_id',
             'created_at'
-        ]);
+        ])->orderBy('id', 'DESC');
 
         return DataTables::of($customers)
             ->addIndexColumn()
 
             ->editColumn('created_at', function ($row) {
                 return $row->created_at
-                    ? $row->created_at->format('d-m-Y h:i A')
+                    ? $row->created_at->format('d-m-Y')
                     : '-';
+            })
+            ->editColumn('kyc_date', function ($row) {
+                return $row->kyc_date ? \Carbon\Carbon::parse($row->kyc_date)->format('d-m-Y') : '-';
             })
 
             ->addColumn('branch', function ($row) {
@@ -105,7 +109,8 @@ class CustomerController extends Controller
         // Validation rules based on your form
         $validated = $request->validate([
             // General Details
-            'kyc_id'                => 'required',
+            'kyc_id'                => 'required|unique:customers,kyc_id',
+            'kyc_date'              => 'required|date',
             'name'                  => 'required|string|max:255',
             'father_husband_name'   => 'nullable|string|max:255',
             'mobile_number'         => 'required|digits:10|unique:customers,mobile_number',
@@ -146,7 +151,8 @@ class CustomerController extends Controller
             'bank_address'          => 'nullable|string|max:100',
 
             // Files
-            'customer_photo'            => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'customer_photo'            => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'customer_photo_captured'   => 'nullable|string',
             'documents.pan_card'        => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'documents.aadhaar_card'    => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'documents.light_bill'      => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
@@ -156,12 +162,18 @@ class CustomerController extends Controller
             'documents.other'           => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
+        // Custom validation for photo
+        if (!$request->hasFile('customer_photo') && !$request->filled('customer_photo_captured')) {
+            return redirect()->back()->withInput()->withErrors(['customer_photo' => 'The customer photo field is required.']);
+        }
+
         DB::beginTransaction();
 
         try {
             // Create main customer record
             $customer = Customer::create([
                 'kyc_id'              => $request->kyc_id,
+                'kyc_date'            => $request->kyc_date,
                 'loan_type'           => $request->loan_type,
                 'name'                => $request->name,
                 'father_husband_name' => $request->father_husband_name,
@@ -189,6 +201,16 @@ class CustomerController extends Controller
             // Upload and save customer photo
             if ($request->hasFile('customer_photo')) {
                 $photoPath = $request->file('customer_photo')->store('customers/photos', 'public');
+                $customer->update(['customer_photo_path' => $photoPath]);
+            } elseif ($request->filled('customer_photo_captured')) {
+                $imageData = $request->customer_photo_captured;
+                $imageData = str_replace('data:image/png;base64,', '', $imageData);
+                $imageData = str_replace(' ', '+', $imageData);
+                $imageBinary = base64_decode($imageData);
+                
+                $fileName = 'captured_' . time() . '_' . uniqid() . '.png';
+                $photoPath = 'customers/photos/' . $fileName;
+                Storage::disk('public')->put($photoPath, $imageBinary);
                 $customer->update(['customer_photo_path' => $photoPath]);
             }
 
@@ -307,6 +329,8 @@ class CustomerController extends Controller
         //dd($request->all());
         $validated = $request->validate([
             // General
+            'kyc_id'                => 'required|unique:customers,kyc_id,' . $customer->id,
+            'kyc_date'              => 'nullable|date',
             'name'                  => 'required|string|max:255',
             'father_husband_name'   => 'nullable|string|max:255',
             'mobile_number'         => 'required|digits:10|unique:customers,mobile_number,' . $customer->id,
@@ -353,8 +377,9 @@ class CustomerController extends Controller
                 'image',
                 'mimes:jpeg,png,jpg',
                 'max:2048',
-                $customer->customer_photo_path ? 'sometimes' : 'required'
+                // $customer->customer_photo_path ? 'sometimes' : 'required'
             ],
+            'customer_photo_captured' => 'nullable|string',
             'documents.pan_card'    =>  [
                 'nullable',
                 'file',
@@ -376,11 +401,18 @@ class CustomerController extends Controller
 
         ]);
 
+        // Custom validation for photo if not already exists
+        if (!$customer->customer_photo_path && !$request->hasFile('customer_photo') && !$request->filled('customer_photo_captured')) {
+            return redirect()->back()->withInput()->withErrors(['customer_photo' => 'The customer photo field is required.']);
+        }
+
         DB::beginTransaction();
 
         try {
             // Update main customer record
             $customer->update([
+                'kyc_id'              => $request->kyc_id,
+                'kyc_date'            => $request->kyc_date,
                 'name'                => $request->name,
                 'father_husband_name' => $request->father_husband_name,
                 'date_of_birth'       => $request->date_of_birth,
@@ -409,6 +441,19 @@ class CustomerController extends Controller
                     Storage::disk('public')->delete($customer->customer_photo_path);
                 }
                 $photoPath = $request->file('customer_photo')->store('customers/photos', 'public');
+                $customer->update(['customer_photo_path' => $photoPath]);
+            } elseif ($request->filled('customer_photo_captured')) {
+                if ($customer->customer_photo_path && Storage::disk('public')->exists($customer->customer_photo_path)) {
+                    Storage::disk('public')->delete($customer->customer_photo_path);
+                }
+                $imageData = $request->customer_photo_captured;
+                $imageData = str_replace('data:image/png;base64,', '', $imageData);
+                $imageData = str_replace(' ', '+', $imageData);
+                $imageBinary = base64_decode($imageData);
+                
+                $fileName = 'captured_' . time() . '_' . uniqid() . '.png';
+                $photoPath = 'customers/photos/' . $fileName;
+                Storage::disk('public')->put($photoPath, $imageBinary);
                 $customer->update(['customer_photo_path' => $photoPath]);
             }
 
@@ -626,10 +671,121 @@ class CustomerController extends Controller
         // Calculate document status for the YES/NO checkboxes
         $docStatus = $customer->kycDocuments()->where('is_current', 1)->pluck('document_type')->flip()->toArray();
 
+        // Generate the main KYC PDF
         $pdf = Pdf::loadView('pdf.customer_kyc', compact('customer', 'details', 'address', 'permAddress', 'nominee', 'bank', 'docStatus'));
         
+        // Get PDF documents that need to be merged
+        $pdfDocuments = $customer->kycDocuments()
+            ->where('is_current', 1)
+            ->get()
+            ->filter(function($doc) {
+                $filePath = public_path('storage/' . $doc->file_path);
+                if(file_exists($filePath)) {
+                    $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+                    return $ext === 'pdf';
+                }
+                return false;
+            });
+
+        if($pdfDocuments->count() > 0) {
+            $tempMainPdf = storage_path('app/temp_kyc_main_' . $customer->id . '.pdf');
+            $pdf->save($tempMainPdf);
+
+            $fpdi = new \setasign\Fpdi\Fpdi();
+            
+            $a4Width = 210;
+            $a4Height = 297;
+
+            $pageCount = $fpdi->setSourceFile($tempMainPdf);
+            for ($i = 1; $i <= $pageCount; $i++) {
+                $template = $fpdi->importPage($i);
+                $size = $fpdi->getTemplateSize($template);
+                
+                $fpdi->AddPage('P', 'A4');
+                
+                $scaleX = $a4Width / $size['width'];
+                $scaleY = $a4Height / $size['height'];
+                $scale = min($scaleX, $scaleY);
+                
+                $x = ($a4Width - ($size['width'] * $scale)) / 2;
+                $y = ($a4Height - ($size['height'] * $scale)) / 2;
+                
+                $fpdi->useTemplate($template, $x, $y, $size['width'] * $scale, $size['height'] * $scale);
+            }
+
+            foreach($pdfDocuments as $doc) {
+                $filePath = public_path('storage/' . $doc->file_path);
+                try {
+                    $pageCount = $fpdi->setSourceFile($filePath);
+                    for ($i = 1; $i <= $pageCount; $i++) {
+                        $template = $fpdi->importPage($i);
+                        $size = $fpdi->getTemplateSize($template);
+                        
+                        $fpdi->AddPage('P', 'A4');
+                        
+                        $scaleX = $a4Width / $size['width'];
+                        $scaleY = $a4Height / $size['height'];
+                        $scale = min($scaleX, $scaleY);
+                        
+                        $x = ($a4Width - ($size['width'] * $scale)) / 2;
+                        $y = ($a4Height - ($size['height'] * $scale)) / 2;
+                        
+                        $fpdi->useTemplate($template, $x, $y, $size['width'] * $scale, $size['height'] * $scale);
+                    }
+                } catch (\Exception $e) {
+                    Log::error('Failed to merge PDF: ' . $doc->file_path . ' - ' . $e->getMessage());
+                }
+            }
+
+            $mergedPdfContent = $fpdi->Output('S');
+            
+            if(file_exists($tempMainPdf)) {
+                unlink($tempMainPdf);
+            }
+
+            return response($mergedPdfContent)
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'inline; filename="kyc_' . $customer->kyc_id . '.pdf"');
+        }
+
         return $pdf->stream('kyc_' . $customer->kyc_id . '.pdf');
     }
 
-    // Documents management can be in separate controller or here
+    public function deleteDocument(Customer $customer, $documentType)
+    {
+        try {
+            // Find the document
+            $document = $customer->kycDocuments()
+                ->where('document_type', $documentType)
+                ->where('is_current', 1)
+                ->first();
+
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document not found.'
+                ], 404);
+            }
+
+            // Mark document as inactive instead of deleting
+            $document->update(['is_current' => 0]);
+
+            // Optionally delete the physical file
+            if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
+                Storage::disk('public')->delete($document->file_path);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document deleted successfully!'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Document deletion failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete document.'
+            ], 500);
+        }
+    }
+
 }

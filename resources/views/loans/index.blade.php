@@ -92,14 +92,14 @@
                         <thead class="thead-dark">
                             <tr>
                                 <th>No</th>
-                                <th>App No / Loan No</th>
+                                <th>Loan Date</th>
+                                <th>Loan No</th>
                                 <th>Customer Details</th>
-                                <th>Req. Amount</th>
                                 <th>Disb. Amount</th>
+                                <th>Gross Weight</th>
                                 <th>Net Weight</th>
                                 <th>Status</th>
                                 <th>App Date</th>
-                                <th>Disb Date</th>
                                 <th>Branch</th>
                                 <th width="150">Action</th>
                             </tr>
@@ -144,19 +144,23 @@
                     searchable: false
                 },
                 {
-                    data: 'application_no',
+                    data: 'loan_date',
+                    width: '150px'
+                },
+                {
+                    data: 'loan_no',
                     width: '150px'
                 },
                 {
                     data: 'customer_details',
                     orderable: false,
-                    width: '300px'
-                },
-                {
-                    data: 'requested_amount'
+                    width: '400px'
                 },
                 {
                     data: 'loan_amount'
+                },
+                {
+                    data: 'gross_weight'
                 },
                 {
                     data: 'net_weight'
@@ -169,10 +173,7 @@
                     data: 'application_date',
                     width: '150px'
                 },
-                {
-                    data: 'loan_date',
-                    width: '150px'
-                },
+                
                 {
                     data: 'branch_name'
                 },

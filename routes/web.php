@@ -29,10 +29,20 @@ Route::middleware('auth')->group(function () {
         
         // Reports
         Route::prefix('reports')->name('reports.')->group(function() {
+            Route::get('/', [ReportController::class, 'index'])->name('index');
+            Route::get('kyc', [ReportController::class, 'kycReports'])->name('kyc');
             Route::get('loans', [ReportController::class, 'loans'])->name('loans');
+            Route::get('interest', [ReportController::class, 'interestReports'])->name('interest');
+            Route::get('closing', [ReportController::class, 'closingReports'])->name('closing');
             Route::get('external-loans', [ReportController::class, 'externalLoans'])->name('external_loans');
+            Route::get('daily-transactions', [ReportController::class, 'dailyTransactions'])->name('daily_transactions');
+            Route::get('daily-transactions/print', [ReportController::class, 'dailyTransactionsPrint'])->name('daily_transactions_print');
+            Route::get('daily-report', [ReportController::class, 'dailyReport'])->name('daily_report');
+            Route::post('daily-report/update-settings', [ReportController::class, 'updateDailyReportSettings'])->name('daily_report.update_settings');
+            Route::get('office-expenses', [ReportController::class, 'officeExpenses'])->name('office_expenses');
             Route::get('upcoming-dues', [ReportController::class, 'upcomingDues'])->name('upcoming_dues');
         });
+
 
         Route::get('/gold-rates', [GoldRateController::class, 'index'])->name('gold_rates.index');
         Route::get('/gold-rates/fetch', [GoldRateController::class, 'fetch'])->name('gold_rates.fetch');
@@ -52,7 +62,10 @@ Route::middleware('auth')->group(function () {
         Route::post('customers/{customer}/delete', [CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::get('customers/datatable', [CustomerController::class, 'datatable'])->name('customers.datatable');
         Route::get('customers/{customer}/print-kyc', [CustomerController::class, 'printKyc'])->name('customers.print-kyc');
-        Route::delete('customers/document/{document}', [CustomerController::class, 'deleteDocument'])->name('customers.document.delete');
+        Route::delete('customers/{customer}/documents/{documentType}', [CustomerController::class, 'deleteDocument'])->name('customers.document.delete');
+
+        // Employees
+        Route::resource('employees', \App\Http\Controllers\EmployeeController::class);
 
         Route::get('schemes', [GoldLoanSchemeController::class, 'index'])->name('schemes.index');
         Route::get('schemes/datatable', [GoldLoanSchemeController::class, 'datatable'])->name('schemes.datatable');
@@ -71,6 +84,7 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/loans/create', [LoanController::class, 'create'])->name('loans.create');
             Route::get('/loans/check-application-no', [LoanController::class, 'checkApplicationNo'])->name('loans.check_application_no');
+            Route::get('/loans/check-loan-no', [LoanController::class, 'checkLoanNo'])->name('loans.check_loan_no');
             Route::post('/loans/store', [LoanController::class, 'store'])->name('loans.store');
             Route::get('/loans/{loan}', [LoanController::class, 'show'])->name('loans.show');
             Route::get('/loans/{loan}/edit', [LoanController::class, 'edit'])->name('loans.edit');
@@ -86,12 +100,14 @@ Route::middleware('auth')->group(function () {
 
             // Interest Payment routes
             Route::get('/interest-payments', [\App\Http\Controllers\InterestPaymentController::class, 'index'])->name('loans.interest_payment.index');
+            Route::get('/interest-payments/new', [\App\Http\Controllers\InterestPaymentController::class, 'selectLoan'])->name('loans.interest_payment.select');
             Route::get('/loans/{loan}/interest-payment', [\App\Http\Controllers\InterestPaymentController::class, 'create'])->name('loans.interest_payment.create');
             Route::post('/loans/{loan}/interest-payment', [\App\Http\Controllers\InterestPaymentController::class, 'store'])->name('loans.interest_payment.store');
             Route::get('/interest-payments/{payment}/print', [\App\Http\Controllers\InterestPaymentController::class, 'printReceipt'])->name('interest_payments.print');
 
             // Loan Closing Routes
             Route::get('loan-closing', [App\Http\Controllers\LoanClosingController::class, 'index'])->name('loan-closing.index');
+            Route::get('loan-closing/new', [App\Http\Controllers\LoanClosingController::class, 'selectLoan'])->name('loan-closing.select');
             Route::get('loan-closing/datatable', [App\Http\Controllers\LoanClosingController::class, 'datatable'])->name('loan-closing.datatable');
             Route::get('loan-closing/{loan}/create', [App\Http\Controllers\LoanClosingController::class, 'create'])->name('loan-closing.create');
             Route::post('loan-closing/{loan}', [App\Http\Controllers\LoanClosingController::class, 'store'])->name('loan-closing.store');
@@ -101,6 +117,10 @@ Route::middleware('auth')->group(function () {
             Route::resource('external-loans', ExternalLoanController::class);
             Route::get('external-loans/{external_loan}/interest-payment', [ExternalLoanController::class, 'createInterestPayment'])->name('external_loans.interest_payment.create');
             Route::post('external-loans/{external_loan}/interest-payment', [ExternalLoanController::class, 'storeInterestPayment'])->name('external_loans.interest_payment.store');
+        
+            // Branch Settings
+            Route::get('branch/settings', [\App\Http\Controllers\BranchController::class, 'settings'])->name('branch.settings');
+            Route::post('branch/update', [\App\Http\Controllers\BranchController::class, 'update'])->name('branch.update');
         });
     });
 

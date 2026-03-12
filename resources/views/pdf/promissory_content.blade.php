@@ -159,14 +159,17 @@ $today = \Carbon\Carbon::today()->format('d-m-Y');
                 <tr><td class="bold">ADDRESS</td><td>{{ strtoupper($loan->customer->kyc_details['branch']) }}</td></tr>
             </table>
         </div>
-
+        @php
+            $pfAmount = $loan->pf_payment_status == '0' ? $loan->processing_fee : 0;
+            $totalPayment = $loan->payment_bank + $loan->payment_cash + $loan->payment_others + $pfAmount;
+        @endphp
         <div class="payment-summary-col">
             <table>
-                <tr><td class="bold">BANK</td><td class="text-right bold">-</td></tr>
-                <tr><td class="bold">CASH</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($loan->loan_amount - $loan->processing_fee, 2) }}</td></tr>
-                <tr><td class="bold">OTHERS</td><td class="text-right bold">-</td></tr>
-                <tr><td class="bold">PF</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($loan->processing_fee, 2) }}</td></tr>
-                <tr class="bold" style="background: #f2f2f2;"><td>TOTAL</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($loan->loan_amount, 2) }}</td></tr>
+                <tr><td class="bold">BANK</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($loan->payment_bank, 2) }}</td></tr>
+                <tr><td class="bold">CASH</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($loan->payment_cash, 2) }}</td></tr>
+                <tr><td class="bold">OTHERS</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($loan->payment_others, 2) }}</td></tr>
+                <tr><td class="bold">PF</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($pfAmount, 2) }}</td></tr>
+                <tr class="bold" style="background: #f2f2f2;"><td>TOTAL</td><td class="text-right bold"><span style="font-family: DejaVu Sans;">&#8377;</span>{{ number_format($totalPayment, 2) }}</td></tr>
             </table>
         </div>
         <div class="clearfix"></div>
@@ -175,8 +178,8 @@ $today = \Carbon\Carbon::today()->format('d-m-Y');
     <div class="verification-section">
         <table width="100%" cellpadding="0" cellspacing="0">
             <tr><td width="50%">Gold Ownership Confirmed</td><td width="50%">YES</td></tr>
-            <tr><td>Customer Spoke With</td><td>{{ strtoupper($loan->customer->name) }}</td></tr>
-            <tr><td>Employee Spoken to</td><td>{{ strtoupper(Auth::user()->name) }}</td></tr>
+            <tr><td>Customer Spoke With</td><td>{{ strtoupper($loan->employee->name ?? '-') }}</td></tr>
+            <tr><td>Employee Spoken to</td><td>{{ strtoupper($loan->customer->name ?? '-') }}</td></tr>
             <tr><td>Customer Mob Num Confirmed</td><td>YES</td></tr>
             <tr><td>TVR Details</td><td>{{ $loan->customer->mobile_number }}</td></tr>
             <tr><td>TVR Status</td><td>POSITIVE</td></tr>
@@ -195,7 +198,7 @@ $today = \Carbon\Carbon::today()->format('d-m-Y');
     </div>
 
     <div class="sales-section">
-        <span class="bold">SALES PERSON NAME :</span> {{ strtoupper(Auth::user()->name) }} &nbsp;&nbsp;&nbsp;&nbsp; <span class="bold">EMPLOYEE CODE :</span> -
+        <span class="bold">SALES PERSON NAME :</span> {{ strtoupper($loan->employee->name ?? '-') }} &nbsp;&nbsp;&nbsp;&nbsp; <span class="bold">EMPLOYEE CODE :</span> {{ strtoupper($loan->employee->emp_code ?? '-') }}
     </div>
 
     <div class="footer-sig-row">
